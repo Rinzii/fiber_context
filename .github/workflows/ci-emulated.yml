@@ -1,0 +1,101 @@
+name: CI (emulated)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+# No target here has a backend yet so every cell reports without failing the run.
+
+jobs:
+  bsd:
+    name: ${{ matrix.os }} ${{ matrix.version }} ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: freebsd, version: "15.1", arch: x86-64, install: sudo pkg install -y cmake ninja }
+          - { os: freebsd, version: "15.1", arch: arm64, install: sudo pkg install -y cmake ninja }
+          - { os: freebsd, version: "14.5", arch: x86-64, install: sudo pkg install -y cmake ninja }
+          - { os: openbsd, version: "8.0", arch: x86-64, install: sudo pkg_add cmake ninja }
+          - { os: openbsd, version: "8.0", arch: arm64, install: sudo pkg_add cmake ninja }
+          - { os: netbsd, version: "11.1", arch: x86-64, install: sudo pkgin -y install cmake ninja-build }
+          - { os: netbsd, version: "11.1", arch: arm64, install: sudo pkgin -y install cmake ninja-build }
+    defaults:
+      run:
+        shell: cpa.sh {0}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cross-platform-actions/action@v1.8.0
+        with:
+          operating_system: ${{ matrix.os }}
+          architecture: ${{ matrix.arch }}
+          version: ${{ matrix.version }}
+          cpu_count: 4
+      - name: Install packages
+        run: ${{ matrix.install }}
+
+      # The BSDs need the C++ ABI named because label generation only infers it for Darwin and Linux.
+      - name: Toolchain checks
+        run: |
+          set -e
+          cmake --preset debug -B build/toolchain -DFIBER_CONTEXT_TOOLCHAIN_ONLY=ON -DFIBER_CONTEXT_ASM_ABI=ITANIUM
+          cmake --build build/toolchain
+      - name: Runtime presets
+        run: |
+          set -e
+          for preset in debug checked release; do
+            cmake --preset "$preset" -DFIBER_CONTEXT_ASM_ABI=ITANIUM
+            cmake --build --preset "$preset"
+            ctest --preset "$preset"
+          done
+
+  linux-qemu:
+    name: Linux ${{ matrix.arch }} (QEMU)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: armv7, triple: arm-linux-gnueabihf, processor: armv7l, qemu: arm }
+          - { arch: riscv64, triple: riscv64-linux-gnu, processor: riscv64, qemu: riscv64 }
+          - { arch: ppc64le, triple: powerpc64le-linux-gnu, processor: ppc64le, qemu: ppc64le }
+          - { arch: s390x, triple: s390x-linux-gnu, processor: s390x, qemu: s390x }
+    env:
+      CXX: ${{ matrix.triple }}-g++
+      CMAKE_ARGS: -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=${{ matrix.processor }} -DCMAKE_CROSSCOMPILING_EMULATOR=qemu-${{ matrix.qemu }};-L;/usr/${{ matrix.triple }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: lukka/get-cmake@v4.5.1
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++-${{ matrix.triple }} qemu-user
+      - name: Toolchain checks
+        run: |
+          read -ra extra <<< "$CMAKE_ARGS"
+          cmake --preset debug -B build/toolchain -DFIBER_CONTEXT_TOOLCHAIN_ONLY=ON "${extra[@]}"
+          cmake --build build/toolchain
+      - name: Runtime presets
+        run: |
+          read -ra extra <<< "$CMAKE_ARGS"
+          for preset in debug checked release; do
+            cmake --preset "$preset" "${extra[@]}"
+            cmake --build --preset "$preset"
+            ctest --preset "$preset"
+          done

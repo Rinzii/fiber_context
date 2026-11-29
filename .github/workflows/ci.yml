@@ -1,0 +1,373 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+# supported mirrors the README table. Cells marked none never fail the run.
+
+jobs:
+  linux:
+    name: ${{ matrix.os }} ${{ matrix.cxx }} ${{ matrix.note }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.supported != 'runtime' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, cxx: g++-10, supported: none, note: "(<barrier> needs libstdc++ 11)" }
+          - { os: ubuntu-22.04, cxx: g++-11, supported: runtime }
+          - { os: ubuntu-22.04, cxx: g++-12, supported: runtime }
+          - { os: ubuntu-22.04, cxx: clang++-13, supported: runtime }
+          - { os: ubuntu-22.04, cxx: clang++-14, supported: runtime }
+          - { os: ubuntu-22.04, cxx: clang++-15, supported: runtime }
+          - { os: ubuntu-24.04, cxx: g++-12, supported: runtime }
+          - { os: ubuntu-24.04, cxx: g++-13, supported: runtime }
+          - { os: ubuntu-24.04, cxx: g++-14, supported: runtime }
+          - { os: ubuntu-24.04, cxx: g++-14, supported: runtime, cmake: "~4.0.0", note: "(CMake 4.0)" }
+          - { os: ubuntu-24.04, cxx: clang++-16, supported: runtime, apt: libclang-rt-16-dev }
+          - { os: ubuntu-24.04, cxx: clang++-17, supported: runtime, apt: libclang-rt-17-dev }
+          - { os: ubuntu-24.04, cxx: clang++-18, supported: runtime, apt: libclang-rt-18-dev }
+          - { os: ubuntu-26.04, cxx: g++-13, supported: runtime }
+          - { os: ubuntu-26.04, cxx: g++-14, supported: runtime }
+          - { os: ubuntu-26.04, cxx: g++-15, supported: runtime }
+          - { os: ubuntu-26.04, cxx: clang++-20, supported: runtime, apt: libclang-rt-20-dev }
+          - { os: ubuntu-26.04, cxx: clang++-21, supported: runtime, apt: libclang-rt-21-dev }
+          - { os: ubuntu-26.04, cxx: clang++-22, supported: runtime, apt: libclang-rt-22-dev }
+          - { os: ubuntu-22.04, cxx: clang++-15, supported: none, note: "(libc++)", cxxflags: -stdlib=libc++, apt: libc++-15-dev libc++abi-15-dev, presets: debug checked release }
+          - { os: ubuntu-24.04, cxx: clang++-18, supported: none, note: "(libc++)", cxxflags: -stdlib=libc++, apt: libc++-18-dev libc++abi-18-dev, presets: debug checked release }
+          - { os: ubuntu-26.04, cxx: clang++-22, supported: none, note: "(libc++)", cxxflags: -stdlib=libc++, apt: libc++-22-dev libc++abi-22-dev, presets: debug checked release }
+          - { os: ubuntu-24.04, cxx: g++-14, supported: none, note: "(i686)", cxxflags: -m32, apt: g++-14-multilib, presets: debug checked release }
+          - { os: ubuntu-24.04, cxx: clang++-18, supported: none, note: "(i686)", cxxflags: -m32, apt: g++-14-multilib, presets: debug checked release }
+          - { os: ubuntu-22.04-arm, cxx: g++-10, supported: none }
+          - { os: ubuntu-22.04-arm, cxx: g++-11, supported: none }
+          - { os: ubuntu-22.04-arm, cxx: g++-12, supported: none }
+          - { os: ubuntu-22.04-arm, cxx: clang++-14, supported: none }
+          - { os: ubuntu-22.04-arm, cxx: clang++-15, supported: none }
+          - { os: ubuntu-24.04-arm, cxx: g++-12, supported: none }
+          - { os: ubuntu-24.04-arm, cxx: g++-13, supported: none }
+          - { os: ubuntu-24.04-arm, cxx: g++-14, supported: none }
+          - { os: ubuntu-24.04-arm, cxx: clang++-16, supported: none, apt: libclang-rt-16-dev }
+          - { os: ubuntu-24.04-arm, cxx: clang++-17, supported: none, apt: libclang-rt-17-dev }
+          - { os: ubuntu-24.04-arm, cxx: clang++-18, supported: none, apt: libclang-rt-18-dev }
+          - { os: ubuntu-26.04-arm, cxx: g++-13, supported: none }
+          - { os: ubuntu-26.04-arm, cxx: g++-14, supported: none }
+          - { os: ubuntu-26.04-arm, cxx: g++-15, supported: none }
+          - { os: ubuntu-26.04-arm, cxx: clang++-20, supported: none, apt: libclang-rt-20-dev }
+          - { os: ubuntu-26.04-arm, cxx: clang++-21, supported: none, apt: libclang-rt-21-dev }
+          - { os: ubuntu-26.04-arm, cxx: clang++-22, supported: none, apt: libclang-rt-22-dev }
+    env:
+      CXX: ${{ matrix.cxx }}
+      CXXFLAGS: ${{ matrix.cxxflags }}
+      CMAKE_VERSION: ${{ matrix.cmake }}
+      PRESETS: ${{ matrix.presets || 'debug checked release asan' }}
+      TOOLCHAIN_PRESET: debug
+    steps:
+      - uses: actions/checkout@v7
+      - &cmake
+        uses: lukka/get-cmake@v4.5.1
+        with:
+          cmakeVersion: ${{ env.CMAKE_VERSION || 'latest' }}
+      - name: Install packages
+        if: matrix.apt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ${{ matrix.apt }}
+      - &toolchain
+        name: Toolchain checks
+        run: |
+          read -ra extra <<< "$CMAKE_ARGS"
+          cmake --preset "$TOOLCHAIN_PRESET" -B build/toolchain -DFIBER_CONTEXT_TOOLCHAIN_ONLY=ON "${extra[@]}"
+          cmake --build build/toolchain
+      - &runtime
+        name: Runtime presets
+        run: |
+          read -ra extra <<< "$CMAKE_ARGS"
+          for preset in $PRESETS; do
+            cmake --preset "$preset" "${extra[@]}"
+            cmake --build --preset "$preset"
+            if [ "$RUN_TESTS" != false ]; then
+              ctest --preset "$preset"
+            fi
+          done
+      - &shared
+        name: Shared library
+        run: |
+          read -ra extra <<< "$CMAKE_ARGS"
+          cmake --preset debug -B build/shared -DBUILD_SHARED_LIBS=ON "${extra[@]}"
+          cmake --build build/shared
+          ctest --test-dir build/shared --output-on-failure
+      - &installed
+        name: Installed package
+        run: |
+          prefix="$RUNNER_TEMP/fiber_context"
+          cmake --install build/debug --prefix "$prefix"
+          cmake -S tests/installed -B build/installed -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$prefix"
+          cmake --build build/installed
+          ctest --test-dir build/installed --output-on-failure
+
+  linux-musl:
+    name: alpine ${{ matrix.cxx }} (musl)
+    runs-on: ubuntu-24.04
+    container: alpine:latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cxx: g++, apk: g++ }
+          - { cxx: clang++, apk: clang compiler-rt g++ }
+    env:
+      CXX: ${{ matrix.cxx }}
+      PRESETS: debug checked release
+      TOOLCHAIN_PRESET: debug
+    steps:
+      - name: Install packages
+        shell: sh
+        run: apk add --no-cache bash git cmake samurai python3 linux-headers binutils ${{ matrix.apk }}
+      - uses: actions/checkout@v7
+      - *toolchain
+      - *runtime
+      - *shared
+      - *installed
+
+  macos:
+    name: ${{ matrix.os }} ${{ matrix.xcode && format('Xcode {0}', matrix.xcode) || matrix.llvm || matrix.cxx }} ${{ matrix.note }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.supported != 'runtime' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, xcode: "16.0", supported: runtime }
+          - { os: macos-15, xcode: "16.4", supported: runtime }
+          - { os: macos-15, xcode: "26.3", supported: runtime }
+          - { os: macos-15, llvm: llvm@18, supported: runtime }
+          - { os: macos-15, cxx: g++-13, supported: none }
+          - { os: macos-15, cxx: g++-14, supported: none }
+          - { os: macos-15, cxx: g++-15, supported: none }
+          - { os: macos-26, xcode: "26.0.1", supported: runtime }
+          - { os: macos-26, xcode: "26.6", supported: runtime }
+          - { os: macos-26, llvm: llvm@20, supported: runtime }
+          - { os: macos-26, llvm: llvm, brew: llvm, supported: runtime }
+          - { os: macos-26, cxx: g++-13, supported: none }
+          - { os: macos-26, cxx: g++-14, supported: none }
+          - { os: macos-26, cxx: g++-15, supported: none }
+          - { os: macos-15-intel, xcode: "16.4", supported: runtime }
+          - { os: macos-15-intel, xcode: "26.3", supported: runtime }
+          - { os: macos-15-intel, llvm: llvm@18, supported: runtime }
+          - { os: macos-15-intel, cxx: g++-15, supported: none }
+          - { os: macos-26-intel, xcode: "26.6", supported: runtime }
+          - { os: macos-26-intel, llvm: llvm@20, supported: runtime }
+          - { os: macos-26-intel, cxx: g++-15, supported: none }
+          - { os: xcode-27, cxx: clang++, supported: none, note: "(preview image)" }
+    env:
+      XCODE: ${{ matrix.xcode }}
+      LLVM: ${{ matrix.llvm }}
+      BREW: ${{ matrix.brew }}
+      COMPILER: ${{ matrix.cxx || 'clang++' }}
+      PRESETS: debug checked release asan
+      TOOLCHAIN_PRESET: debug
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v7
+      - *cmake
+      - name: Select compiler
+        run: |
+          if [ -n "$XCODE" ]; then
+            echo "DEVELOPER_DIR=/Applications/Xcode_$XCODE.app/Contents/Developer" >> "$GITHUB_ENV"
+          fi
+          if [ -n "$BREW" ]; then
+            brew install "$BREW"
+          fi
+          if [ -n "$LLVM" ]; then
+            echo "CXX=$(brew --prefix "$LLVM")/bin/clang++" >> "$GITHUB_ENV"
+          else
+            echo "CXX=$COMPILER" >> "$GITHUB_ENV"
+          fi
+      - *toolchain
+      - *runtime
+      - *shared
+      - *installed
+
+  apple-mobile:
+    name: ${{ matrix.target }}
+    runs-on: macos-26
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: iOS, args: -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 }
+          - { target: iOS Simulator, args: -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=arm64 }
+          - { target: tvOS, args: -DCMAKE_SYSTEM_NAME=tvOS -DCMAKE_OSX_ARCHITECTURES=arm64 }
+          - { target: watchOS, args: -DCMAKE_SYSTEM_NAME=watchOS -DCMAKE_OSX_ARCHITECTURES=arm64_32 }
+          - { target: visionOS, args: -DCMAKE_SYSTEM_NAME=visionOS -DCMAKE_OSX_ARCHITECTURES=arm64 }
+    env:
+      CXX: clang++
+      CMAKE_ARGS: ${{ matrix.args }}
+      PRESETS: debug checked release
+      TOOLCHAIN_PRESET: debug
+      RUN_TESTS: false
+    steps:
+      - uses: actions/checkout@v7
+      - *cmake
+      - *toolchain
+      - *runtime
+
+  android:
+    name: Android ${{ matrix.abi }}
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86_64, x86]
+    env:
+      PRESETS: debug checked release
+      TOOLCHAIN_PRESET: debug
+      RUN_TESTS: false
+    steps:
+      - uses: actions/checkout@v7
+      - *cmake
+      - name: Select toolchain
+        run: |
+          toolchain="$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake"
+          echo "CMAKE_ARGS=-DCMAKE_TOOLCHAIN_FILE=$toolchain -DANDROID_ABI=${{ matrix.abi }} -DFIBER_CONTEXT_ASM_ABI=ITANIUM" >> "$GITHUB_ENV"
+      - *toolchain
+      - *runtime
+
+  mingw-cross:
+    name: ${{ matrix.os }} MinGW-w64 cross
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04]
+    env:
+      TOOLCHAIN_PRESET: mingw-cross-toolchain
+    steps:
+      - uses: actions/checkout@v7
+      - *cmake
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64
+      - *toolchain
+
+  windows-toolchain:
+    name: toolchain ${{ matrix.os }} ${{ matrix.cxx }} ${{ matrix.msvc }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.supported == 'none' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: &windows
+          - { os: windows-2022, cxx: cl, msvc: x64, supported: toolchain }
+          - { os: windows-2022, cxx: cl, msvc: amd64_x86, supported: none }
+          - { os: windows-2022, cxx: cl, msvc: amd64_arm64, supported: none }
+          - { os: windows-2022, cxx: clang-cl, msvc: x64, supported: toolchain }
+          - { os: windows-2022, cxx: g++, preset: mingw-toolchain, supported: toolchain }
+          - { os: windows-2025, cxx: cl, msvc: x64, supported: toolchain }
+          - { os: windows-2025, cxx: cl, msvc: amd64_x86, supported: none }
+          - { os: windows-2025, cxx: cl, msvc: amd64_arm64, supported: none }
+          - { os: windows-2025, cxx: clang-cl, msvc: x64, supported: toolchain }
+          - { os: windows-2025, cxx: g++, preset: mingw-toolchain, supported: toolchain }
+          - { os: windows-11-arm, cxx: cl, msvc: arm64, supported: none }
+          - { os: windows-11-arm, cxx: cl, msvc: arm64_amd64, supported: none }
+          - { os: windows-11-arm, cxx: clang-cl, msvc: arm64, supported: none }
+    env:
+      CXX: ${{ matrix.cxx }}
+      TOOLCHAIN_PRESET: ${{ matrix.preset || 'debug' }}
+    steps:
+      - uses: actions/checkout@v7
+      - *cmake
+      - &msvc
+        if: matrix.msvc
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.msvc }}
+      - *toolchain
+
+  windows:
+    name: ${{ matrix.os }} ${{ matrix.cxx }} ${{ matrix.msvc }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include: *windows
+    env:
+      CXX: ${{ matrix.cxx }}
+      PRESETS: debug checked release
+    steps:
+      - uses: actions/checkout@v7
+      - *cmake
+      - *msvc
+      - *runtime
+      - *shared
+      - *installed
+
+  msys2-toolchain:
+    name: toolchain ${{ matrix.msystem }} ${{ matrix.cxx }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.supported == 'none' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: &msys2
+          - { os: windows-2025, msystem: UCRT64, package: gcc, cxx: g++, supported: toolchain }
+          - { os: windows-2025, msystem: MINGW64, package: gcc, cxx: g++, supported: toolchain }
+          - { os: windows-2025, msystem: CLANG64, package: clang, cxx: clang++, supported: toolchain }
+          - { os: windows-2025, msystem: MINGW32, package: gcc, cxx: g++, supported: none }
+          - { os: windows-11-arm, msystem: CLANGARM64, package: clang, cxx: clang++, supported: none }
+    defaults:
+      run:
+        shell: msys2 {0}
+    env:
+      CXX: ${{ matrix.cxx }}
+      TOOLCHAIN_PRESET: debug
+    steps:
+      - uses: actions/checkout@v7
+      - &msys2-setup
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          update: true
+          pacboy: ${{ matrix.package }}:p cmake:p ninja:p
+      - *toolchain
+
+  msys2:
+    name: ${{ matrix.msystem }} ${{ matrix.cxx }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include: *msys2
+    defaults:
+      run:
+        shell: msys2 {0}
+    env:
+      CXX: ${{ matrix.cxx }}
+      PRESETS: debug checked release
+    steps:
+      - uses: actions/checkout@v7
+      - *msys2-setup
+      - *runtime
+      - *shared
+      - *installed
