@@ -44,21 +44,6 @@ CMake selects a symbol reader automatically. To choose one, pass its name or ful
 cmake --preset checked -DFIBER_CONTEXT_SYMBOL_READER=llvm-objdump
 ```
 
-### Windows
-
-Windows currently supports toolchain checks only. These compile the public headers and generate assembly labels.
-
-| Software | Minimum requirement for the toolchain checks |
-| --- | --- |
-| CMake | 4.0 or newer |
-| Build tool | Ninja for the supplied presets. Use 1.11 or newer with [C++ module scanning][module-scanning]. |
-| MSVC toolchain option | MSVC or clang-cl in C++20 mode with the MSVC standard library and Windows SDK. |
-| MinGW-w64 toolchain option | GCC or Clang in C++20 mode with MinGW-w64 target headers and libraries. |
-| Symbol reader for MSVC or clang-cl | One of dumpbin, llvm-nm, or llvm-objdump. |
-| Symbol reader for MinGW-w64 | A COFF-capable nm or objdump from GNU Binutils or LLVM. If objdump leaves names mangled, also install c++filt or llvm-cxxfilt. |
-
-Configure with FIBER_CONTEXT_TOOLCHAIN_ONLY=ON for MSVC or clang-cl. The mingw-toolchain preset sets it automatically for MinGW-w64 GCC.
-
 ## License
 
 fiber_context is licensed under the [Apache License 2.0 with the LLVM exception](LICENSE).
