@@ -26,13 +26,6 @@ STDX_FIBER_CONTEXT_NAMESPACE::_detail
     template<class F>
     fiber_context stored_entry<F>::invoke(fiber_context &&caller)
     {
-        if constexpr (fiber_function<F &>)
-        {
-            return std::invoke(m_entry, std::move(caller));
-        }
-        else
-        {
-            return std::invoke(std::move(m_entry), std::move(caller));
-        }
+        return std::invoke(std::forward<entry_reference_t<F>>(m_entry), std::move(caller));
     }
 } // namespace STDX_FIBER_CONTEXT_NAMESPACE::_detail

@@ -23,5 +23,9 @@
 STDX_FIBER_CONTEXT_NAMESPACE::_detail
 {
     template<class F>
-    concept fiber_function = requires { requires std::same_as<std::invoke_result_t<F, fiber_context &&> &&, fiber_context &&>; };
+    concept fiber_function = std::same_as<std::invoke_result_t<F, fiber_context &&>, fiber_context> ||
+                             std::same_as<std::invoke_result_t<F, fiber_context &&>, fiber_context &&>;
+
+    template<class F>
+    using entry_reference_t = std::conditional_t<std::is_invocable_v<F &, fiber_context &&>, F &, F &&>;
 } // namespace STDX_FIBER_CONTEXT_NAMESPACE::_detail

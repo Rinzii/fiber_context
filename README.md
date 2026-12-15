@@ -12,6 +12,12 @@
 | Linux | x86-64 | Clang with libc++ | Unsupported at this time|
 | Windows | x86-64 | MSVC, clang-cl, or MinGW-w64 (GCC or Clang) | Build rules for header checks and assembly label generation only |
 
+## Callbacks
+
+The entry function and the callback passed to resume_with must return either fiber_context or fiber_context&&. If you return a reference, the handle must still be alive when the library moves from it. The library takes the handle by value before it destroys the stored entry function.
+
+The library forwards the callback passed to resume_with. It calls the stored entry function as an lvalue if possible and otherwise as an rvalue. An invalid return type on the lvalue overload is an error. For a supplied stack, the library first checks whether it can call the stored deleter and pass the span as lvalues. Otherwise it passes both as rvalues.
+
 ## Setup
 
 ### Unix systems

@@ -58,6 +58,87 @@ namespace
     static_assert(noexcept(std::declval<const fiber_context &>().can_resume()));
     static_assert(noexcept(static_cast<bool>(std::declval<const fiber_context &>())));
 
+    struct member_callback
+    {
+        unsigned &calls;
+        fiber_context saved;
+
+        fiber_context &&operator()(fiber_context &&caller) &
+        {
+            ++calls;
+            saved = std::move(caller);
+            return std::move(saved);
+        }
+    };
+
+    struct qualified_callback
+    {
+        fiber_context operator()(fiber_context &&caller) const & { return std::move(caller); }
+        fiber_context &operator()(fiber_context &&) &&;
+    };
+
+    struct rvalue_callback
+    {
+        fiber_context operator()(fiber_context &&caller) && { return std::move(caller); }
+    };
+
+    struct convertible_handle
+    {
+        operator fiber_context() const;
+    };
+
+    struct proxy_callback
+    {
+        convertible_handle operator()(fiber_context &&) &;
+        fiber_context operator()(fiber_context &&caller) && { return std::move(caller); }
+    };
+
+    static_assert(stdx::_detail::fiber_function<member_callback &>);
+    static_assert(!stdx::_detail::fiber_function<const member_callback &>);
+    static_assert(!stdx::_detail::fiber_function<qualified_callback>);
+    static_assert(stdx::_detail::fiber_function<proxy_callback>);
+    static_assert(!stdx::_detail::fiber_function<proxy_callback &>);
+    static_assert(!stdx::_detail::fiber_function<stdx::_detail::entry_reference_t<proxy_callback>>);
+    static_assert(!stdx::_detail::fiber_function<void(fiber_context &&)>);
+
+    void test_callable_qualifiers()
+    {
+        unsigned calls = 0;
+        member_callback inject{calls, {}};
+        fiber_context worker{member_callback{calls, {}}};
+        worker = std::move(worker).resume_with(inject);
+        check(worker.empty() && calls == 2 && inject.saved.empty(), "entry and injection consume member results");
+
+        const qualified_callback observer;
+        fiber_context owned{qualified_callback{}};
+        owned = std::move(owned).resume_with(observer);
+        check(owned.empty(), "stored lvalue and forwarded const lvalue use the value overload");
+
+        struct lvalue_release
+        {
+            unsigned &released;
+
+            void operator()(std::span<std::byte> &) & noexcept { ++released; }
+        };
+
+        struct rvalue_release
+        {
+            unsigned &released;
+
+            void operator()(std::span<std::byte> &&) && noexcept { ++released; }
+        };
+
+        alignas(16) static std::byte storage[64 * 1024];
+        unsigned released = 0;
+        fiber_context supplied{member_callback{calls, {}}, storage, lvalue_release{released}};
+        supplied = std::move(supplied).resume_with(proxy_callback{});
+        check(supplied.empty() && calls == 3 && released == 1, "supplied stack accepts lvalue-only callbacks");
+
+        fiber_context once{rvalue_callback{}, storage, rvalue_release{released}};
+        once = std::move(once).resume();
+        check(once.empty() && released == 2, "supplied stack accepts rvalue-only callbacks");
+    }
+
     void test_moves()
     {
         fiber_context first;
@@ -306,6 +387,7 @@ namespace
 int main()
 {
     test_moves();
+    test_callable_qualifiers();
     test_injection();
     test_empty_injection();
     test_recursive_injection();

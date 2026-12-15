@@ -72,7 +72,8 @@ STDX_FIBER_CONTEXT_NAMESPACE
         template<class Fn>
         fiber_context resume_with(Fn &&fn) &&
         {
-            static_assert(_detail::fiber_function<std::decay_t<Fn>>);
+            static_assert(_detail::fiber_function<Fn>);
+
             auto call = [&fn](fiber_context &&caller) -> fiber_context { return std::invoke(std::forward<Fn>(fn), std::move(caller)); };
 
             // The target invokes this callback while the caller is suspended.
@@ -109,7 +110,7 @@ STDX_FIBER_CONTEXT_NAMESPACE
     {
         using callable = std::decay_t<F>;
 
-        static_assert(std::is_constructible_v<callable, F> && _detail::fiber_function<callable>);
+        static_assert(std::is_constructible_v<callable, F> && _detail::fiber_function<_detail::entry_reference_t<callable>>);
 
         m_state = prepare(std::make_unique<_detail::stored_entry<callable>>(std::forward<F>(entry)), {}, nullptr);
     }
@@ -120,8 +121,8 @@ STDX_FIBER_CONTEXT_NAMESPACE
         using callable = std::decay_t<F>;
         using cleanup  = std::decay_t<D>;
 
-        static_assert(std::is_constructible_v<callable, F> && _detail::fiber_function<callable>);
-        static_assert(std::is_constructible_v<cleanup, D> && std::is_invocable_v<cleanup, std::span<std::byte>>);
+        static_assert(std::is_constructible_v<callable, F> && _detail::fiber_function<_detail::entry_reference_t<callable>>);
+        static_assert(std::is_constructible_v<cleanup, D>);
 
         auto owned_entry   = _detail::store_for_supplied_stack<_detail::stored_entry<callable>>(std::forward<F>(entry));
         auto owned_deleter = _detail::store_for_supplied_stack<_detail::stored_deleter<cleanup>>(std::forward<D>(deleter));
