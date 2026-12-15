@@ -23,7 +23,7 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
-STDX_FIBER_CONTEXT_NAMESPACE::native
+STDX_FIBER_CONTEXT_NAMESPACE::_native
 {
     namespace
     {
@@ -67,4 +67,4 @@ STDX_FIBER_CONTEXT_NAMESPACE::native
 
     stack::~stack() { munmap(m_mapping, m_mapping_size); }
 
-} // namespace stdx::native
+} // namespace stdx::_native

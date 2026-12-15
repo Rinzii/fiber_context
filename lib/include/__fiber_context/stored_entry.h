@@ -21,7 +21,7 @@
 #include <type_traits>
 #include <utility>
 
-STDX_FIBER_CONTEXT_NAMESPACE::detail
+STDX_FIBER_CONTEXT_NAMESPACE::_detail
 {
     template<class F>
     struct INTERNAL_STDX_FIBER_CONTEXT_HIDDEN stored_entry final : fiber_entry
@@ -36,4 +36,4 @@ STDX_FIBER_CONTEXT_NAMESPACE::detail
 
         F m_entry;
     };
-} // namespace STDX_FIBER_CONTEXT_NAMESPACE::detail
+} // namespace STDX_FIBER_CONTEXT_NAMESPACE::_detail

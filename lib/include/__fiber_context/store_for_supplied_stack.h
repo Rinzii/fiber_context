@@ -21,7 +21,7 @@
 #include <system_error>
 #include <utility>
 
-STDX_FIBER_CONTEXT_NAMESPACE::detail
+STDX_FIBER_CONTEXT_NAMESPACE::_detail
 {
     template<class Stored, class F>
     INTERNAL_STDX_FIBER_CONTEXT_HIDDEN std::unique_ptr<Stored> store_for_supplied_stack(F &&fn)
@@ -35,4 +35,4 @@ STDX_FIBER_CONTEXT_NAMESPACE::detail
 
         return result;
     }
-} // namespace STDX_FIBER_CONTEXT_NAMESPACE::detail
+} // namespace STDX_FIBER_CONTEXT_NAMESPACE::_detail

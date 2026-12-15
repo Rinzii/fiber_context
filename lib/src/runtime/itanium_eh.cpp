@@ -28,7 +28,7 @@ namespace __cxxabiv1
 } // namespace __cxxabiv1
 // NOLINTEND(*-reserved-identifier)
 
-STDX_FIBER_CONTEXT_NAMESPACE::runtime
+STDX_FIBER_CONTEXT_NAMESPACE::_runtime
 {
 
     void switch_exceptions(exception_state &from, const exception_state &to) noexcept
@@ -42,4 +42,4 @@ STDX_FIBER_CONTEXT_NAMESPACE::runtime
         std::memcpy(globals, &to, sizeof(to));
     }
 
-} // namespace stdx::runtime
+} // namespace stdx::_runtime

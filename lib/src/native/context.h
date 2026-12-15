@@ -26,29 +26,29 @@
 
     #include "asm/x86_64/x86_64_layout.h"
 
-STDX_FIBER_CONTEXT_NAMESPACE::native
+STDX_FIBER_CONTEXT_NAMESPACE::_native
 {
     using register_record                              = fiber_context_x86_record;
     inline constexpr auto initialize_registers         = fiber_context_x86_initialize;
     inline constexpr std::size_t initial_stack_reserve = sizeof(std::uintptr_t);
-} // namespace stdx::native
+} // namespace stdx::_native
 
 #elif defined(__APPLE__) && defined(__aarch64__)
 
     #include "asm/arm64/arm64_layout.h"
 
-STDX_FIBER_CONTEXT_NAMESPACE::native
+STDX_FIBER_CONTEXT_NAMESPACE::_native
 {
     using register_record                              = fiber_context_arm_record;
     inline constexpr auto initialize_registers         = fiber_context_arm_initialize;
     inline constexpr std::size_t initial_stack_reserve = 0;
-} // namespace stdx::native
+} // namespace stdx::_native
 
 #else
     #error "No fiber_context assembly backend for this target"
 #endif
 
-STDX_FIBER_CONTEXT_NAMESPACE::native
+STDX_FIBER_CONTEXT_NAMESPACE::_native
 {
 
     inline constexpr std::size_t minimum_stack_size = 64 * 1024;
@@ -87,7 +87,7 @@ STDX_FIBER_CONTEXT_NAMESPACE::native
 
 #if FIBER_CONTEXT_RUNTIME_ASAN
 
-        runtime::physical_stack physical{};
+        _runtime::physical_stack physical{};
 
 #endif // FIBER_CONTEXT_RUNTIME_ASAN
     };
@@ -98,7 +98,7 @@ STDX_FIBER_CONTEXT_NAMESPACE::native
 
 #if FIBER_CONTEXT_RUNTIME_ASAN
 
-    FIBER_CONTEXT_NO_ASAN inline void finish(context &entered) noexcept { runtime::finish(entered.physical); }
+    FIBER_CONTEXT_NO_ASAN inline void finish(context &entered) noexcept { _runtime::finish(entered.physical); }
 
 #else // if FIBER_CONTEXT_RUNTIME_ASAN
 
@@ -106,4 +106,4 @@ STDX_FIBER_CONTEXT_NAMESPACE::native
 
 #endif // else
 
-} // namespace stdx::native
+} // namespace stdx::_native

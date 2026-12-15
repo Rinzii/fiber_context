@@ -24,7 +24,7 @@
     #error "This backend has not qualified arm64e or CET"
 #endif // defined(__arm64e__) || (defined(__CET__) && __CET__)
 
-STDX_FIBER_CONTEXT_NAMESPACE::native
+STDX_FIBER_CONTEXT_NAMESPACE::_native
 {
     namespace
     {
@@ -82,17 +82,17 @@ STDX_FIBER_CONTEXT_NAMESPACE::native
     FIBER_CONTEXT_NO_ASAN void transfer(context &from, context &to, [[maybe_unused]] bool retiring) noexcept
     {
 #if FIBER_CONTEXT_RUNTIME_ASAN
-        runtime::start(from.physical, to.physical, retiring);
+        _runtime::start(from.physical, to.physical, retiring);
 #endif // if FIBER_CONTEXT_RUNTIME_ASAN
 
-        asm_bridge::switch_context(&from.registers, &to.registers);
+        _asm_bridge::switch_context(&from.registers, &to.registers);
 
 #if FIBER_CONTEXT_RUNTIME_ASAN
 
         // The outgoing fiber has resumed on its own stack here.
-        runtime::finish(from.physical);
+        _runtime::finish(from.physical);
 
 #endif // if FIBER_CONTEXT_RUNTIME_ASAN
     }
 
-} // namespace stdx::native
+} // namespace stdx::_native

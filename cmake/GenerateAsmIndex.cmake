@@ -85,7 +85,7 @@ function(fiber_context_generate_asm_index output)
 
             if(label MATCHES "^FIBER_CONTEXT_SYM_([A-Z0-9_]+)$")
                 string(TOLOWER "${CMAKE_MATCH_1}" name)
-                set(scope "stdx::native::asm_bridge::")
+                set(scope "stdx::_native::_asm_bridge::")
                 set(key "${label}")
             else()
                 if(label STREQUAL "TEST_PRESERVED_REGISTERS")

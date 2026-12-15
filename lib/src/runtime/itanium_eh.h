@@ -18,7 +18,7 @@
 
 #include <cstddef>
 
-STDX_FIBER_CONTEXT_NAMESPACE::runtime
+STDX_FIBER_CONTEXT_NAMESPACE::_runtime
 {
 
     struct exception_state
@@ -29,4 +29,4 @@ STDX_FIBER_CONTEXT_NAMESPACE::runtime
 
     void switch_exceptions(exception_state &from, const exception_state &to) noexcept;
 
-} // namespace stdx::runtime
+} // namespace stdx::_runtime

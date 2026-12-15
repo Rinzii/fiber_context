@@ -20,11 +20,11 @@ STDX_FIBER_CONTEXT_NAMESPACE
 {
     class INTERNAL_STDX_FIBER_CONTEXT_API fiber_context;
 
-    namespace detail
+    namespace _detail
     {
         struct fiber_state;
         struct fiber_runtime;
         struct INTERNAL_STDX_FIBER_CONTEXT_HIDDEN fiber_entry;
         struct INTERNAL_STDX_FIBER_CONTEXT_HIDDEN stack_deleter;
-    } // namespace detail
+    } // namespace _detail
 } // namespace STDX_FIBER_CONTEXT_NAMESPACE

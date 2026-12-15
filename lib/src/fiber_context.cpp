@@ -22,7 +22,7 @@
 #include <limits>
 #include <optional>
 
-STDX_FIBER_CONTEXT_NAMESPACE::detail
+STDX_FIBER_CONTEXT_NAMESPACE::_detail
 {
 
     struct explicit_fiber;
@@ -40,9 +40,9 @@ STDX_FIBER_CONTEXT_NAMESPACE::detail
 
     struct fiber_state
     {
-        native::context initial;
-        native::context *active_stack = &initial;
-        runtime::exception_state exceptions;
+        _native::context initial;
+        _native::context *active_stack = &initial;
+        _runtime::exception_state exceptions;
         incoming_transfer incoming;
 
         // Zero lets any thread claim the fiber on its first resume.
@@ -56,9 +56,9 @@ STDX_FIBER_CONTEXT_NAMESPACE::detail
         std::unique_ptr<fiber_entry> entry;
         std::unique_ptr<stack_deleter> deleter;
         std::span<std::byte> supplied;
-        std::optional<native::stack> allocated_stack;
-        std::optional<native::stack> cleanup_stack;
-        native::context cleanup;
+        std::optional<_native::stack> allocated_stack;
+        std::optional<_native::stack> cleanup_stack;
+        _native::context cleanup;
         fiber_state *successor{};
     };
 
@@ -108,8 +108,8 @@ STDX_FIBER_CONTEXT_NAMESPACE::detail
             to.owner = from.owner;
             current  = &to;
 
-            runtime::switch_exceptions(from.exceptions, to.exceptions);
-            native::transfer(*from.active_stack, *to.active_stack, retiring);
+            _runtime::switch_exceptions(from.exceptions, to.exceptions);
+            _native::transfer(*from.active_stack, *to.active_stack, retiring);
         }
 
     } // namespace
@@ -149,7 +149,7 @@ STDX_FIBER_CONTEXT_NAMESPACE::detail
 
         static FIBER_CONTEXT_NO_ASAN void begin_cleanup() noexcept
         {
-            native::finish(*current->active_stack);
+            _native::finish(*current->active_stack);
             run_cleanup();
         }
 
@@ -173,7 +173,7 @@ STDX_FIBER_CONTEXT_NAMESPACE::detail
                 // The deleter may free the supplied stack, so it runs on the cleanup stack.
                 // The successor destroys the retired fiber and its cleanup stack after the switch.
                 self.state.active_stack = &self.cleanup;
-                native::transfer(self.state.initial, self.cleanup, true);
+                _native::transfer(self.state.initial, self.cleanup, true);
                 std::terminate();
             }
 
@@ -182,41 +182,41 @@ STDX_FIBER_CONTEXT_NAMESPACE::detail
 
         static FIBER_CONTEXT_NO_ASAN void begin_entry() noexcept
         {
-            native::finish(*current->active_stack);
+            _native::finish(*current->active_stack);
             run_entry();
         }
     };
 
-} // namespace stdx::detail
+} // namespace stdx::_detail
 
 STDX_FIBER_CONTEXT_NAMESPACE
 {
 
-    detail::fiber_state *fiber_context::prepare(
-        std::unique_ptr<detail::fiber_entry> entry, std::span<std::byte> stack, std::unique_ptr<detail::stack_deleter> deleter)
+    _detail::fiber_state *fiber_context::prepare(
+        std::unique_ptr<_detail::fiber_entry> entry, std::span<std::byte> stack, std::unique_ptr<_detail::stack_deleter> deleter)
     {
         const bool supplied = static_cast<bool>(deleter);
         try
         {
             if (supplied)
             {
-                native::validate(stack);
+                _native::validate(stack);
             }
 
-            auto fiber = std::make_unique<detail::explicit_fiber>();
+            auto fiber = std::make_unique<_detail::explicit_fiber>();
 
             if (supplied)
             {
                 fiber->supplied     = stack;
                 const auto &cleanup = fiber->cleanup_stack.emplace();
-                native::prepare(fiber->cleanup, cleanup.data(), detail::fiber_runtime::begin_cleanup);
+                _native::prepare(fiber->cleanup, cleanup.data(), _detail::fiber_runtime::begin_cleanup);
             }
             else
             {
                 stack = fiber->allocated_stack.emplace().data();
             }
 
-            native::prepare(fiber->state.initial, stack, detail::fiber_runtime::begin_entry);
+            _native::prepare(fiber->state.initial, stack, _detail::fiber_runtime::begin_entry);
 
             fiber->entry   = std::move(entry);
             fiber->deleter = std::move(deleter);
@@ -234,7 +234,7 @@ STDX_FIBER_CONTEXT_NAMESPACE
         }
     }
 
-    bool fiber_context::can_resume() const noexcept { return m_state && (m_state->owner == 0 || m_state->owner == detail::thread_token()); }
+    bool fiber_context::can_resume() const noexcept { return m_state && (m_state->owner == 0 || m_state->owner == _detail::thread_token()); }
 
     fiber_context fiber_context::transfer(void *callable, injection call)
     {
@@ -243,14 +243,14 @@ STDX_FIBER_CONTEXT_NAMESPACE
             std::terminate();
         }
 
-        detail::fiber_state &from = detail::running_fiber();
-        detail::fiber_state &to   = *std::exchange(m_state, nullptr);
+        _detail::fiber_state &from = _detail::running_fiber();
+        _detail::fiber_state &to   = *std::exchange(m_state, nullptr);
 
         to.incoming = {.caller = &from, .callable = callable, .inject = call};
 
-        detail::activate(from, to, false);
+        _detail::activate(from, to, false);
 
-        return detail::fiber_runtime::receive(from);
+        return _detail::fiber_runtime::receive(from);
     }
 
     fiber_context fiber_context::resume() && { return transfer(nullptr, nullptr); }

@@ -145,6 +145,9 @@ HeaderFilterRegex: '(^|[/\\])(lib[/\\](include|src)|tests)[/\\]'
 CheckOptions:
   readability-identifier-naming.DefaultCase: lower_case
   readability-identifier-naming.DefaultIgnoredRegexp: '^(__cxxabiv1|__cxa_eh_globals|__cxa_get_globals)$'
+  readability-identifier-naming.NamespaceCase: lower_case
+  readability-identifier-naming.NamespacePrefix: '_'
+  readability-identifier-naming.NamespaceIgnoredRegexp: '^(stdx|__cxxabiv1)$'
   readability-identifier-naming.PrivateMemberCase: lower_case
   readability-identifier-naming.PrivateMemberPrefix: m_
   readability-identifier-naming.TypeTemplateParameterCase: CamelCase

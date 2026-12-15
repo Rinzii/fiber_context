@@ -29,17 +29,17 @@
 
 namespace
 {
-    namespace native = stdx::native;
-    namespace bridge = native::asm_bridge;
+    namespace _native = stdx::_native;
+    namespace _bridge = _native::_asm_bridge;
 
     using trap                      = void (*)();
-    constexpr trap expected_traps[] = {bridge::trap_begin_marker,
-        bridge::trap_end_marker,
-        bridge::trap_sp_witness,
-        bridge::trap_pc_witness,
-        bridge::trap_sp_alignment,
-        bridge::trap_sp_bounds,
-        bridge::trap_stack_band};
+    constexpr trap expected_traps[] = {_bridge::trap_begin_marker,
+        _bridge::trap_end_marker,
+        _bridge::trap_sp_witness,
+        _bridge::trap_pc_witness,
+        _bridge::trap_sp_alignment,
+        _bridge::trap_sp_bounds,
+        _bridge::trap_stack_band};
 
     volatile std::sig_atomic_t expected_index{};
 
@@ -71,10 +71,10 @@ namespace
             _exit(4);
         }
 
-        native::context from;
-        native::context to;
-        native::stack stack;
-        native::prepare(to, stack.data(), unexpected_entry);
+        _native::context from;
+        _native::context to;
+        _native::stack stack;
+        _native::prepare(to, stack.data(), unexpected_entry);
         auto &record = to.registers;
         switch (index)
         {
@@ -95,7 +95,7 @@ namespace
             default: break;
         }
 
-        bridge::switch_context(&from.registers, &record);
+        _bridge::switch_context(&from.registers, &record);
         _exit(5);
     }
 } // namespace

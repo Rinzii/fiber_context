@@ -23,7 +23,7 @@
 #include <type_traits>
 #include <utility>
 
-STDX_FIBER_CONTEXT_NAMESPACE::detail
+STDX_FIBER_CONTEXT_NAMESPACE::_detail
 {
     template<class D>
     struct INTERNAL_STDX_FIBER_CONTEXT_HIDDEN stored_deleter final : stack_deleter
@@ -48,4 +48,4 @@ STDX_FIBER_CONTEXT_NAMESPACE::detail
 
         D m_deleter;
     };
-} // namespace STDX_FIBER_CONTEXT_NAMESPACE::detail
+} // namespace STDX_FIBER_CONTEXT_NAMESPACE::_detail

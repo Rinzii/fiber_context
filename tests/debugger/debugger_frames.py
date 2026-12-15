@@ -25,10 +25,10 @@ class ParkedFrames(unittest.TestCase):
                    sp=0x2800, fp=0x2900, pc=0x4000)
 
     def test_fiber_type_with_optional_abi_namespace(self):
-        for name in ("stdx::fiber_context", "stdx::v1::fiber_context", "stdx::release_42::fiber_context"):
+        for name in ("stdx::fiber_context", "stdx::_v1::fiber_context", "stdx::v1::fiber_context", "stdx::release_42::fiber_context"):
             self.assertIsNotNone(fiber_type.fullmatch(name))
 
-        for name in ("other::fiber_context", "stdx::v1::nested::fiber_context", "stdx::1::fiber_context"):
+        for name in ("other::fiber_context", "stdx::_v1::_nested::fiber_context", "stdx::1::fiber_context"):
             self.assertIsNone(fiber_type.fullmatch(name))
 
     def test_walk_stops_at_stack_top(self):

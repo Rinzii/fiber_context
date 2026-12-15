@@ -26,7 +26,7 @@
     #define FIBER_CONTEXT_ASM_BACKEND FIBER_CONTEXT_ASM_STEM ".S"
 #endif
 
-STDX_FIBER_CONTEXT_NAMESPACE::native::asm_bridge
+STDX_FIBER_CONTEXT_NAMESPACE::_native::_asm_bridge
 {
 
     FIBER_CONTEXT_ASM_SOURCE(FIBER_CONTEXT_ASM_BACKEND, FIBER_CONTEXT_SYM_SWITCH_CONTEXT) void switch_context(void *from, void *to) noexcept;
@@ -43,7 +43,7 @@ STDX_FIBER_CONTEXT_NAMESPACE::native::asm_bridge
     FIBER_CONTEXT_ASM_SOURCE(FIBER_CONTEXT_ASM_CANARY_BACKEND, FIBER_CONTEXT_SYM_TRAP_SP_BOUNDS) void trap_sp_bounds();
     FIBER_CONTEXT_ASM_SOURCE(FIBER_CONTEXT_ASM_CANARY_BACKEND, FIBER_CONTEXT_SYM_TRAP_STACK_BAND) void trap_stack_band();
 
-} // namespace stdx::native::asm_bridge
+} // namespace stdx::_native::_asm_bridge
 
 #undef FIBER_CONTEXT_ASM_BACKEND
 #undef FIBER_CONTEXT_ASM_CANARY_BACKEND

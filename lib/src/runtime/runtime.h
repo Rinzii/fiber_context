@@ -45,7 +45,7 @@
     #define FIBER_CONTEXT_NO_ASAN
 #endif
 
-STDX_FIBER_CONTEXT_NAMESPACE::runtime
+STDX_FIBER_CONTEXT_NAMESPACE::_runtime
 {
 
 #if FIBER_CONTEXT_RUNTIME_ASAN
@@ -61,4 +61,4 @@ STDX_FIBER_CONTEXT_NAMESPACE::runtime
     FIBER_CONTEXT_NO_ASAN void finish(physical_stack &current) noexcept;
 #endif // if FIBER_CONTEXT_RUNTIME_ASAN
 
-} // namespace stdx::runtime
+} // namespace stdx::_runtime

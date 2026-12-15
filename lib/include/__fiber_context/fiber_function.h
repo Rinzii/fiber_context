@@ -20,8 +20,8 @@
 #include <concepts>
 #include <type_traits>
 
-STDX_FIBER_CONTEXT_NAMESPACE::detail
+STDX_FIBER_CONTEXT_NAMESPACE::_detail
 {
     template<class F>
     concept fiber_function = requires { requires std::same_as<std::invoke_result_t<F, fiber_context &&> &&, fiber_context &&>; };
-} // namespace STDX_FIBER_CONTEXT_NAMESPACE::detail
+} // namespace STDX_FIBER_CONTEXT_NAMESPACE::_detail

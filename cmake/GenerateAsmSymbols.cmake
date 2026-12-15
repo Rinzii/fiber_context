@@ -79,7 +79,7 @@ endif()
 
 foreach(raw demangled IN ZIP_LISTS raw_symbols demangled_symbols)
     if(ASM_DIALECT STREQUAL "MASM")
-        if(NOT raw MATCHES "^[?][^@]+@asm_bridge@native@${FIBER_CONTEXT_ABI_NAMESPACE}@stdx@@")
+        if(NOT raw MATCHES "^[?][^@]+@_asm_bridge@_native@${FIBER_CONTEXT_ABI_NAMESPACE}@stdx@@")
             continue()
         endif()
 

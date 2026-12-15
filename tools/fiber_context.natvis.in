@@ -27,16 +27,16 @@ Visual Studio debugger.
     </Expand>
   </Type>
 
-  <Type Name="stdx::@FIBER_CONTEXT_ABI_NAMESPACE@::detail::fiber_state">
-    <AlternativeType Name="stdx::detail::fiber_state" />
+  <Type Name="stdx::@FIBER_CONTEXT_ABI_NAMESPACE@::_detail::fiber_state">
+    <AlternativeType Name="stdx::_detail::fiber_state" />
     <DisplayString Condition="active_stack != &amp;initial">cleanup stack {*active_stack}, owner={owner}</DisplayString>
     <DisplayString Optional="true" Condition="!active_stack->registers.low &amp;&amp; !active_stack->registers.high">thread stack (bounds unknown), {active_stack->registers}, owner={owner}</DisplayString>
     <DisplayString Optional="true" Condition="!active_stack->stack_low &amp;&amp; !active_stack->stack_high">thread stack (bounds unknown), {active_stack->registers}, owner={owner}</DisplayString>
     <DisplayString>fiber stack {*active_stack}, owner={owner}</DisplayString>
   </Type>
 
-  <Type Name="stdx::@FIBER_CONTEXT_ABI_NAMESPACE@::native::context">
-    <AlternativeType Name="stdx::native::context" />
+  <Type Name="stdx::@FIBER_CONTEXT_ABI_NAMESPACE@::_native::context">
+    <AlternativeType Name="stdx::_native::context" />
     <DisplayString Optional="true" Condition="registers.high &gt; registers.low">[{registers.low,x}, {registers.high,x}) ({registers.high - registers.low} bytes), {registers}</DisplayString>
     <DisplayString Optional="true" Condition="stack_high &gt; stack_low">[{static_cast&lt;const void*&gt;(stack_low)}, {static_cast&lt;const void*&gt;(stack_high)}) ({stack_high - stack_low} bytes), {registers}</DisplayString>
     <DisplayString>(bounds unknown), {registers}</DisplayString>

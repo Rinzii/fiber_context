@@ -17,11 +17,11 @@
 #include "config.h"
 #include "fwd.h"
 
-STDX_FIBER_CONTEXT_NAMESPACE::detail
+STDX_FIBER_CONTEXT_NAMESPACE::_detail
 {
     struct fiber_entry
     {
         virtual ~fiber_entry()                               = default;
         virtual fiber_context invoke(fiber_context &&caller) = 0;
     };
-} // namespace STDX_FIBER_CONTEXT_NAMESPACE::detail
+} // namespace STDX_FIBER_CONTEXT_NAMESPACE::_detail

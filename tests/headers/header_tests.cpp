@@ -44,8 +44,8 @@ stdx::fiber_context exercise_fiber_context(std::span<std::byte> storage)
 {
     auto yield   = [](stdx::fiber_context &&caller) { return std::move(caller); };
     auto release = [](std::span<std::byte>) noexcept {};
-    stdx::detail::stored_entry<decltype(yield)> entry{yield};
-    stdx::detail::stored_deleter<decltype(release)> deleter{release};
+    stdx::_detail::stored_entry<decltype(yield)> entry{yield};
+    stdx::_detail::stored_deleter<decltype(release)> deleter{release};
     exercise_wrapper_constructors(entry);
     exercise_wrapper_constructors(deleter);
     stdx::fiber_context owned{yield};

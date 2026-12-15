@@ -20,11 +20,11 @@
 #include <cstddef>
 #include <span>
 
-STDX_FIBER_CONTEXT_NAMESPACE::detail
+STDX_FIBER_CONTEXT_NAMESPACE::_detail
 {
     struct stack_deleter
     {
         virtual ~stack_deleter()                                 = default;
         virtual void invoke(std::span<std::byte> stack) noexcept = 0;
     };
-} // namespace STDX_FIBER_CONTEXT_NAMESPACE::detail
+} // namespace STDX_FIBER_CONTEXT_NAMESPACE::_detail

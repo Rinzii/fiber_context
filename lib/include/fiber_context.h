@@ -72,7 +72,7 @@ STDX_FIBER_CONTEXT_NAMESPACE
         template<class Fn>
         fiber_context resume_with(Fn &&fn) &&
         {
-            static_assert(detail::fiber_function<std::decay_t<Fn>>);
+            static_assert(_detail::fiber_function<std::decay_t<Fn>>);
             auto call = [&fn](fiber_context &&caller) -> fiber_context { return std::invoke(std::forward<Fn>(fn), std::move(caller)); };
 
             // The target invokes this callback while the caller is suspended.
@@ -91,16 +91,16 @@ STDX_FIBER_CONTEXT_NAMESPACE
         friend void swap(fiber_context &lhs, fiber_context &rhs) noexcept { lhs.swap(rhs); }
 
     private:
-        friend struct detail::fiber_runtime;
+        friend struct _detail::fiber_runtime;
 
         using injection = fiber_context (*)(void *, fiber_context &&);
 
-        static detail::fiber_state *prepare(
-            std::unique_ptr<detail::fiber_entry> entry, std::span<std::byte> stack, std::unique_ptr<detail::stack_deleter> deleter);
+        static _detail::fiber_state *prepare(
+            std::unique_ptr<_detail::fiber_entry> entry, std::span<std::byte> stack, std::unique_ptr<_detail::stack_deleter> deleter);
 
         fiber_context transfer(void *callable, injection call);
 
-        detail::fiber_state *m_state = nullptr;
+        _detail::fiber_state *m_state = nullptr;
     };
 
     template<class F>
@@ -109,9 +109,9 @@ STDX_FIBER_CONTEXT_NAMESPACE
     {
         using callable = std::decay_t<F>;
 
-        static_assert(std::is_constructible_v<callable, F> && detail::fiber_function<callable>);
+        static_assert(std::is_constructible_v<callable, F> && _detail::fiber_function<callable>);
 
-        m_state = prepare(std::make_unique<detail::stored_entry<callable>>(std::forward<F>(entry)), {}, nullptr);
+        m_state = prepare(std::make_unique<_detail::stored_entry<callable>>(std::forward<F>(entry)), {}, nullptr);
     }
 
     template<class F, class D>
@@ -120,11 +120,11 @@ STDX_FIBER_CONTEXT_NAMESPACE
         using callable = std::decay_t<F>;
         using cleanup  = std::decay_t<D>;
 
-        static_assert(std::is_constructible_v<callable, F> && detail::fiber_function<callable>);
+        static_assert(std::is_constructible_v<callable, F> && _detail::fiber_function<callable>);
         static_assert(std::is_constructible_v<cleanup, D> && std::is_invocable_v<cleanup, std::span<std::byte>>);
 
-        auto owned_entry   = detail::store_for_supplied_stack<detail::stored_entry<callable>>(std::forward<F>(entry));
-        auto owned_deleter = detail::store_for_supplied_stack<detail::stored_deleter<cleanup>>(std::forward<D>(deleter));
+        auto owned_entry   = _detail::store_for_supplied_stack<_detail::stored_entry<callable>>(std::forward<F>(entry));
+        auto owned_deleter = _detail::store_for_supplied_stack<_detail::stored_deleter<cleanup>>(std::forward<D>(deleter));
 
         m_state = prepare(std::move(owned_entry), stack, std::move(owned_deleter));
     }

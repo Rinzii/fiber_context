@@ -159,7 +159,7 @@ FIBER_CONTEXT_X86_OFFSET(bounds_witness, FIBER_CONTEXT_CTX_BOUNDS_WITNESS);
 
 static_assert(sizeof(fiber_context_x86_record) == FIBER_CONTEXT_CTX_SIZE);
 
-STDX_FIBER_CONTEXT_NAMESPACE::native
+STDX_FIBER_CONTEXT_NAMESPACE::_native
 {
     inline void fiber_context_x86_initialize(fiber_context_x86_record &record, void (*entry)(), void *sp, [[maybe_unused]] void *low, [[maybe_unused]] void *high,
         [[maybe_unused]] std::uintptr_t *band) noexcept
@@ -169,7 +169,7 @@ STDX_FIBER_CONTEXT_NAMESPACE::native
         {
             // The first ret enters the bootstrap, which calls R12.
             record.sp  = reinterpret_cast<std::uintptr_t>(sp);
-            record.pc  = reinterpret_cast<std::uintptr_t>(&asm_bridge::x86_bootstrap);
+            record.pc  = reinterpret_cast<std::uintptr_t>(&_asm_bridge::x86_bootstrap);
             record.r12 = reinterpret_cast<std::uintptr_t>(entry);
         }
 

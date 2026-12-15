@@ -21,7 +21,7 @@
 #include <functional>
 #include <utility>
 
-STDX_FIBER_CONTEXT_NAMESPACE::detail
+STDX_FIBER_CONTEXT_NAMESPACE::_detail
 {
     template<class F>
     fiber_context stored_entry<F>::invoke(fiber_context &&caller)
@@ -35,4 +35,4 @@ STDX_FIBER_CONTEXT_NAMESPACE::detail
             return std::invoke(std::move(m_entry), std::move(caller));
         }
     }
-} // namespace STDX_FIBER_CONTEXT_NAMESPACE::detail
+} // namespace STDX_FIBER_CONTEXT_NAMESPACE::_detail

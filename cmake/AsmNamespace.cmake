@@ -11,11 +11,11 @@
 #
 #===------------------------------------------------------------------------===#
 
-set(FIBER_CONTEXT_ABI_NAMESPACE "v1" CACHE STRING "C++ inline namespace for the fiber_context ABI")
+set(FIBER_CONTEXT_ABI_NAMESPACE "_v1" CACHE STRING "C++ inline namespace for the fiber_context ABI")
 if(NOT FIBER_CONTEXT_ABI_NAMESPACE MATCHES "^[A-Za-z_][A-Za-z0-9_]*$")
     message(FATAL_ERROR "FIBER_CONTEXT_ABI_NAMESPACE must be a single C++ identifier. Got '${FIBER_CONTEXT_ABI_NAMESPACE}'.")
 endif()
-set(FIBER_CONTEXT_ASM_SCOPE "stdx::${FIBER_CONTEXT_ABI_NAMESPACE}::native::asm_bridge::")
+set(FIBER_CONTEXT_ASM_SCOPE "stdx::${FIBER_CONTEXT_ABI_NAMESPACE}::_native::_asm_bridge::")
 
 function(fiber_context_configure_abi_namespace)
     include(CheckCXXSourceCompiles)
@@ -29,14 +29,14 @@ function(fiber_context_configure_abi_namespace)
         #endif
         namespace stdx::inline ${FIBER_CONTEXT_ABI_NAMESPACE} {
             class fiber_context;
-            namespace native {}
-            namespace detail {}
-            namespace runtime {}
+            namespace _native {}
+            namespace _detail {}
+            namespace _runtime {}
         }
         using stdx::fiber_context;
-        namespace native = stdx::native;
-        namespace detail = stdx::detail;
-        namespace runtime = stdx::runtime;
+        namespace native = stdx::_native;
+        namespace detail = stdx::_detail;
+        namespace runtime = stdx::_runtime;
     " ${check})
     if(NOT ${check})
         message(FATAL_ERROR "Cannot use '${FIBER_CONTEXT_ABI_NAMESPACE}' as the fiber_context C++ inline namespace.")

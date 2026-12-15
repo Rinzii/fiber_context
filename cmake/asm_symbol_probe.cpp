@@ -22,17 +22,17 @@
     #define FIBER_CONTEXT_USED_IMPLICITLY
 #endif
 
-STDX_FIBER_CONTEXT_NAMESPACE::native::asm_probe
+STDX_FIBER_CONTEXT_NAMESPACE::_native::_asm_probe
 {
-    namespace bridge = asm_bridge;
+    namespace _bridge = _asm_bridge;
 
-    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto switch_context    = &bridge::switch_context;
-    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto x86_bootstrap     = &bridge::x86_bootstrap;
-    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_begin_marker = &bridge::trap_begin_marker;
-    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_end_marker   = &bridge::trap_end_marker;
-    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_sp_witness   = &bridge::trap_sp_witness;
-    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_pc_witness   = &bridge::trap_pc_witness;
-    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_sp_alignment = &bridge::trap_sp_alignment;
-    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_sp_bounds    = &bridge::trap_sp_bounds;
-    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_stack_band   = &bridge::trap_stack_band;
+    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto switch_context    = &_bridge::switch_context;
+    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto x86_bootstrap     = &_bridge::x86_bootstrap;
+    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_begin_marker = &_bridge::trap_begin_marker;
+    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_end_marker   = &_bridge::trap_end_marker;
+    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_sp_witness   = &_bridge::trap_sp_witness;
+    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_pc_witness   = &_bridge::trap_pc_witness;
+    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_sp_alignment = &_bridge::trap_sp_alignment;
+    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_sp_bounds    = &_bridge::trap_sp_bounds;
+    FIBER_CONTEXT_USED_IMPLICITLY extern constexpr auto trap_stack_band   = &_bridge::trap_stack_band;
 }
