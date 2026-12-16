@@ -17,12 +17,12 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
-from fiber_context_debug import Fiber, fiber_type, frame_addresses, summary
+from fiber_context_debug import Fiber, fiber_type, frame_addresses, inspect_fiber, summary
 
 
 class ParkedFrames(unittest.TestCase):
     parked = Fiber(context=0x1000, owner=1, stack="fiber", low=0x2000, high=0x3000,
-                   sp=0x2800, fp=0x2900, pc=0x4000)
+                   sp=0x2800, fp=0x2900, pc=0x4000, word_size=8)
 
     def test_fiber_type_with_optional_abi_namespace(self):
         for name in ("stdx::fiber_context", "stdx::_v1::fiber_context", "stdx::v1::fiber_context", "stdx::release_42::fiber_context"):
@@ -34,6 +34,33 @@ class ParkedFrames(unittest.TestCase):
     def test_walk_stops_at_stack_top(self):
         saved = {0x2900: 0x2ff0, 0x2908: 0x4100, 0x2ff0: 0x3000, 0x2ff8: 0x4200}
         self.assertEqual(list(frame_addresses(self.parked, saved.__getitem__)), [0x4000, 0x4100, 0x4200])
+
+    def test_32_bit_frame_slots(self):
+        fiber = self.parked._replace(fp=0x2904, word_size=4)
+        saved = {0x2904: 0x290c, 0x2908: 0x4100, 0x290c: 0x2ff8, 0x2910: 0x4200, 0x2ff8: 0, 0x2ffc: 0x4300}
+        self.assertEqual(list(frame_addresses(fiber, saved.__getitem__)), [0x4000, 0x4100, 0x4200, 0x4300])
+
+        for fp in (0x2902, 0x2ffc):
+            self.assertEqual(list(frame_addresses(fiber._replace(fp=fp), self.fail)), [0x4000])
+
+    def test_saved_frame_register(self):
+        class Access:
+            field = dict.__getitem__
+            has_field = dict.__contains__
+            element = list.__getitem__
+            address = id
+            deref = staticmethod(lambda value: value)
+            unsigned = staticmethod(lambda value: id(value) if isinstance(value, dict) else value)
+
+        for layout, size in (({"ebp": 0x2900}, 4), ({"rbp": 0x2900}, 4), ({"rbp": 0x2900}, 8),
+                             ({"x19_to_x29": [0] * 10 + [0x2900]}, 8)):
+            with self.subTest(layout=layout, size=size):
+                Access.size = staticmethod(lambda value: size)
+                registers = dict(layout, low=0x2000, high=0x3000, pc=0x4000, sp=0x2800)
+                context = {"registers": registers}
+                state = {"initial": context, "active_stack": context, "owner": 1}
+                fiber = inspect_fiber({"m_state": state}, Access)
+                self.assertEqual(fiber, self.parked._replace(context=id(context), word_size=size))
 
     def test_invalid_frames_are_never_read(self):
         for fp in (0, 0x2700, 0x2901, 0x2ff8, 0x3000):

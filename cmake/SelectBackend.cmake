@@ -29,12 +29,17 @@ endif()
 list(TRANSFORM FIBER_CONTEXT_ARCH TOLOWER)
 list(TRANSFORM FIBER_CONTEXT_ARCH REPLACE "^(amd64|x64|x86-64)$" "x86_64")
 list(TRANSFORM FIBER_CONTEXT_ARCH REPLACE "^aarch64$" "arm64")
+list(TRANSFORM FIBER_CONTEXT_ARCH REPLACE "^(x86|win32|i[3-6]86)$" "i386")
 list(REMOVE_DUPLICATES FIBER_CONTEXT_ARCH)
 list(LENGTH FIBER_CONTEXT_ARCH FIBER_CONTEXT_ARCH_COUNT)
 
 if(FIBER_CONTEXT_ARCH_COUNT GREATER 1)
     list(JOIN FIBER_CONTEXT_ARCH ", " arch_names)
     message(FATAL_ERROR "Multiple target architectures (${arch_names}) require separate assembly symbol probes. Select one architecture per build tree.")
+endif()
+
+if(FIBER_CONTEXT_ARCH STREQUAL "x86_64" AND CMAKE_SIZEOF_VOID_P EQUAL 4)
+    set(FIBER_CONTEXT_ARCH i386)
 endif()
 
 set(FIBER_CONTEXT_SYSTEM "${CMAKE_SYSTEM_NAME}")
@@ -107,25 +112,43 @@ set(FIBER_CONTEXT_SWITCH "")
 set(FIBER_CONTEXT_INDEX_SOURCES "")
 
 set(FIBER_CONTEXT_POSIX_BACKEND
-    ASSEMBLER ASM SYMBOL_ABI ITANIUM POINTER_BYTES 8
+    ASSEMBLER ASM SYMBOL_ABI ITANIUM
     SOURCES lib/src/platform/posix_stack.cpp lib/src/runtime/itanium_eh.cpp
     CANARY_TEST tests/native/posix/canaries.cpp)
 
-fiber_context_register_backend(x86_64 SYSTEMS Darwin Linux
+fiber_context_register_backend(x86_64 SYSTEMS Darwin Linux POINTER_BYTES 8
     SOURCES lib/src/asm/helpers/x86_64/fp_control.S
     SWITCH lib/src/asm/x86_64/x86_64_sysv.S
     CANARY lib/src/asm/x86_64/x86_64_sysv_canary.S
     REGISTER_TEST tests/context/asm/x86_64_registers.S
     ${FIBER_CONTEXT_POSIX_BACKEND})
 
+fiber_context_register_backend(i386 SYSTEMS Linux POINTER_BYTES 4
+    SWITCH lib/src/asm/i386/i386_sysv.S
+    CANARY lib/src/asm/i386/i386_sysv_canary.S
+    REGISTER_TEST tests/context/asm/i386_registers.S
+    ${FIBER_CONTEXT_POSIX_BACKEND})
+
 set(FIBER_CONTEXT_ARM_FPCR_SOURCE lib/src/asm/helpers/arm/fpcr.cpp)
 
-fiber_context_register_backend(arm64 SYSTEMS Darwin
+fiber_context_register_backend(arm64 SYSTEMS Darwin Linux POINTER_BYTES 8
     SOURCES ${FIBER_CONTEXT_ARM_FPCR_SOURCE}
     SWITCH lib/src/asm/arm64/arm64_apple.S
     CANARY lib/src/asm/arm64/arm64_apple_canary.S
     REGISTER_TEST tests/context/asm/arm64_registers.S
     ${FIBER_CONTEXT_POSIX_BACKEND})
+
+set(FIBER_CONTEXT_WINDOWS_BACKEND
+    SYSTEMS Windows ASSEMBLER ASM SYMBOL_ABI MSVC
+    SOURCES lib/src/platform/windows_stack.cpp lib/src/native/windows_context.cpp lib/src/runtime/msvc_eh.cpp
+    SWITCH lib/src/native/windows_switch.S
+    CANARY lib/src/native/windows_switch_canary.S
+    REGISTER_TEST tests/native/windows/registers.S
+    CANARY_TEST tests/native/windows/canaries.cpp)
+
+fiber_context_register_backend(x86_64 POINTER_BYTES 8 ${FIBER_CONTEXT_WINDOWS_BACKEND})
+fiber_context_register_backend(i386 POINTER_BYTES 4 ${FIBER_CONTEXT_WINDOWS_BACKEND})
+fiber_context_register_backend(arm64 POINTER_BYTES 8 ${FIBER_CONTEXT_WINDOWS_BACKEND})
 
 if(NOT FIBER_CONTEXT_TOOLCHAIN_ONLY AND NOT FIBER_CONTEXT_SWITCH)
     message(FATAL_ERROR "No native fiber backend is implemented for ${FIBER_CONTEXT_TARGET}. Use -DFIBER_CONTEXT_TOOLCHAIN_ONLY=ON for the public API checks and assembly labels.")

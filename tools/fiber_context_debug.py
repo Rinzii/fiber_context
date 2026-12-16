@@ -28,6 +28,7 @@ class Fiber(NamedTuple):
     sp: int
     fp: int
     pc: int
+    word_size: int
 
 
 def inspect_fiber(handle, access):
@@ -49,6 +50,8 @@ def inspect_fiber(handle, access):
 
     if access.has_field(registers, "rbp"):
         fp = access.field(registers, "rbp")
+    elif access.has_field(registers, "ebp"):
+        fp = access.field(registers, "ebp")
     else:
         fp = access.element(access.field(registers, "x19_to_x29"), 10)
 
@@ -62,7 +65,7 @@ def inspect_fiber(handle, access):
 
     return Fiber(address, access.unsigned(access.field(state, "owner")), stack, low, high,
                  access.unsigned(access.field(registers, "sp")), access.unsigned(fp),
-                 access.unsigned(access.field(registers, "pc")))
+                 access.unsigned(access.field(registers, "pc")), access.size(fp))
 
 
 def summary(fiber):
@@ -101,20 +104,21 @@ def frame_addresses(fiber, read_pointer):
         raise ValueError("saved stack pointer is outside the fiber stack")
 
     fp = fiber.fp
+    word = fiber.word_size
     for _ in range(127):
-        if not fp or fp % 8 or not fiber.sp <= fp <= fiber.high - 16:
+        if not fp or fp % word or not fiber.sp <= fp <= fiber.high - 2 * word:
             return
 
         # https://github.com/ARM-software/abi-aa/blob/2025Q1/aapcs64/aapcs64.rst#L1215-L1217
         # https://gitlab.com/x86-psABIs/x86-64-ABI/-/blob/e1ce098331da5dbd66e1ffc74162380bcc213236/x86-64-ABI/low-level-sys-info.tex#L500-505
         caller = read_pointer(fp)
-        pc = read_pointer(fp + 8)
+        pc = read_pointer(fp + word)
         if not pc:
             return
 
         yield pc
 
-        if caller < fp + 16:
+        if caller < fp + 2 * word:
             return
 
         fp = caller

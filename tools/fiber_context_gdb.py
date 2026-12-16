@@ -39,6 +39,10 @@ class _GdbAccess:
         return int(value)
 
     @staticmethod
+    def size(value):
+        return value.type.sizeof
+
+    @staticmethod
     def deref(value):
         return value.dereference()
 
@@ -127,7 +131,7 @@ class _FiberBacktrace(gdb.Command):
             inferior = gdb.selected_inferior()
 
             def read_pointer(address):
-                return int.from_bytes(inferior.read_memory(address, 8), "little")
+                return int.from_bytes(inferior.read_memory(address, snapshot.word_size), "little")
 
             for index, address in enumerate(_fiber_debug.frame_addresses(snapshot, read_pointer)):
                 name = _fiber_frame_name(address - 1)

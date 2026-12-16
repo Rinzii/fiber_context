@@ -95,7 +95,12 @@
 .endm
 
 .globl FIBER_CONTEXT_SYM_SWITCH_CONTEXT
+#ifdef __APPLE__
 .private_extern FIBER_CONTEXT_SYM_SWITCH_CONTEXT
+#else
+.hidden FIBER_CONTEXT_SYM_SWITCH_CONTEXT
+.type FIBER_CONTEXT_SYM_SWITCH_CONTEXT, %function
+#endif
 FIBER_CONTEXT_SYM_SWITCH_CONTEXT:
     .cfi_startproc
     mov x12, sp
@@ -165,17 +170,28 @@ FIBER_CONTEXT_SYM_SWITCH_CONTEXT:
     // x16 holds the entry function on first use and the saved return address thereafter.
     ret x16
     .cfi_endproc
+#ifndef __APPLE__
+    .size FIBER_CONTEXT_SYM_SWITCH_CONTEXT, .-FIBER_CONTEXT_SYM_SWITCH_CONTEXT
+#endif
 
 // x2 = offending record, w3 = reason. The trap precedes target restoration.
 .macro record_trap setup, symbol, reason
 \setup:
     mov w3, #\reason
     .globl \symbol
+#ifdef __APPLE__
     .private_extern \symbol
+#else
+    .hidden \symbol
+    .type \symbol, %function
+#endif
 
     // The symbol names the BRK itself so the fault PC identifies this check.
 \symbol:
     brk #\reason
+#ifndef __APPLE__
+    .size \symbol, .-\symbol
+#endif
 .endm
     record_trap Lfail_begin_marker, FIBER_CONTEXT_SYM_TRAP_BEGIN_MARKER, 1
     record_trap Lfail_end_marker,   FIBER_CONTEXT_SYM_TRAP_END_MARKER,   2
@@ -184,3 +200,7 @@ FIBER_CONTEXT_SYM_SWITCH_CONTEXT:
     record_trap Lfail_sp_alignment, FIBER_CONTEXT_SYM_TRAP_SP_ALIGNMENT, 5
     record_trap Lfail_sp_bounds,    FIBER_CONTEXT_SYM_TRAP_SP_BOUNDS,    6
     record_trap Lfail_stack_band,   FIBER_CONTEXT_SYM_TRAP_STACK_BAND,   7
+
+#ifndef __APPLE__
+    .section .note.GNU-stack,"",%progbits
+#endif

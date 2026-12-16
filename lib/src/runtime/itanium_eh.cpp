@@ -34,9 +34,10 @@ STDX_FIBER_CONTEXT_NAMESPACE::_runtime
     void switch_exceptions(exception_state &from, const exception_state &to) noexcept
     {
         // https://itanium-cxx-abi.github.io/cxx-abi/abi-eh.html#cxx-exc-stack
-        static_assert(sizeof(void *) == 8 && sizeof(unsigned int) == 4);
+        static_assert(sizeof(unsigned int) == 4);
         static_assert(offsetof(exception_state, uncaught) == sizeof(void *));
         static_assert(sizeof(exception_state) == sizeof(void *) + sizeof(unsigned int));
+
         auto *globals = __cxxabiv1::__cxa_get_globals();
         std::memcpy(&from, globals, sizeof(from));
         std::memcpy(globals, &to, sizeof(to));

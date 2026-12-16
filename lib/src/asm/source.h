@@ -14,9 +14,9 @@
 
 #pragma once
 
-#if defined(__APPLE__) && defined(__aarch64__)
+#if defined(__aarch64__) && (defined(__APPLE__) || defined(__ELF__))
     #define FIBER_CONTEXT_ASM_TARGET(arm64, x86_64) arm64
-#elif defined(__x86_64__) && (defined(__APPLE__) || defined(__linux__))
+#elif defined(__x86_64__) && (defined(__APPLE__) || defined(__ELF__))
     #define FIBER_CONTEXT_ASM_TARGET(arm64, x86_64) x86_64
 #endif
 

@@ -39,10 +39,39 @@ namespace
 
     struct worker_error
     {
+        const void *origin{};
     };
+
     struct caller_error
     {
+        const void *origin{};
     };
+
+#if defined(_MSC_VER)
+    template<class Error>
+    const void *exception_origin(const std::exception_ptr &exception)
+    {
+        try
+        {
+            std::rethrow_exception(exception);
+        }
+        catch (const Error &copy)
+        {
+            return copy.origin;
+        }
+    }
+#endif
+
+    template<class Error>
+    bool same_exception(const std::exception_ptr &expected)
+    {
+        const auto current = std::current_exception();
+#if defined(_MSC_VER)
+        return current && exception_origin<Error>(expected) == exception_origin<Error>(current);
+#else
+        return current == expected;
+#endif
+    }
 
     void interleaved_catches()
     {
@@ -52,7 +81,7 @@ namespace
                 check(!std::current_exception(), "a new fiber inherited the caller's catch");
                 try
                 {
-                    throw worker_error{};
+                    throw worker_error{&caller};
                 }
                 catch (const worker_error &original)
                 {
@@ -60,7 +89,7 @@ namespace
                     for (int i = 0; i < 3; ++i)
                     {
                         caller = std::move(caller).resume();
-                        check(std::current_exception() == exception, "worker catch changed after a yield");
+                        check(same_exception<worker_error>(exception), "worker catch changed after a yield");
 
                         try
                         {
@@ -78,7 +107,7 @@ namespace
 
         try
         {
-            throw caller_error{};
+            throw caller_error{&worker};
         }
         catch (const caller_error &original)
         {
@@ -86,7 +115,7 @@ namespace
             do
             {
                 worker = std::move(worker).resume();
-                check(std::current_exception() == exception, "caller catch changed after a resume");
+                check(same_exception<caller_error>(exception), "caller catch changed after a resume");
 
                 try
                 {
@@ -140,7 +169,8 @@ namespace
 
     void overlapping_exception_ptr_handlers()
     {
-        const auto shared = std::make_exception_ptr(worker_error{});
+        const worker_error original{&original};
+        const auto shared = std::make_exception_ptr(original);
         fiber_context worker(
             [&](fiber_context &&caller)
             {
@@ -151,7 +181,7 @@ namespace
                 catch (const worker_error &)
                 {
                     caller = std::move(caller).resume();
-                    check(std::current_exception() == shared, "worker lost the shared exception");
+                    check(same_exception<worker_error>(shared), "worker lost the shared exception");
 
                     try
                     {
@@ -159,7 +189,7 @@ namespace
                     }
                     catch (const worker_error &)
                     {
-                        check(std::current_exception() == shared, "worker rethrew a different exception");
+                        check(same_exception<worker_error>(shared), "worker rethrew a different exception");
                     }
                 }
 
@@ -174,7 +204,7 @@ namespace
         catch (const worker_error &)
         {
             worker = std::move(worker).resume();
-            check(std::current_exception() == shared, "worker release changed the caller's shared catch");
+            check(same_exception<worker_error>(shared), "worker release changed the caller's shared catch");
 
             try
             {
@@ -182,7 +212,7 @@ namespace
             }
             catch (const worker_error &)
             {
-                check(std::current_exception() == shared, "caller rethrew a different exception");
+                check(same_exception<worker_error>(shared), "caller rethrew a different exception");
             }
         }
     }

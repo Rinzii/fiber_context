@@ -22,7 +22,11 @@
 #include <cstdint>
 #include <span>
 
-#if defined(__x86_64__) && (defined(__APPLE__) || defined(__linux__))
+#if defined(_WIN32)
+
+    #include "windows_context.h"
+
+#elif defined(__x86_64__)
 
     #include "asm/x86_64/x86_64_layout.h"
 
@@ -33,7 +37,18 @@ STDX_FIBER_CONTEXT_NAMESPACE::_native
     inline constexpr std::size_t initial_stack_reserve = sizeof(std::uintptr_t);
 } // namespace stdx::_native
 
-#elif defined(__APPLE__) && defined(__aarch64__)
+#elif defined(__i386__)
+
+    #include "asm/i386/i386_layout.h"
+
+STDX_FIBER_CONTEXT_NAMESPACE::_native
+{
+    using register_record                              = fiber_context_i386_record;
+    inline constexpr auto initialize_registers         = fiber_context_i386_initialize;
+    inline constexpr std::size_t initial_stack_reserve = sizeof(std::uintptr_t);
+}
+
+#elif defined(__aarch64__)
 
     #include "asm/arm64/arm64_layout.h"
 

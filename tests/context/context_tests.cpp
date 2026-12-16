@@ -16,9 +16,9 @@
 
 #include "check.h"
 
-#include <barrier>
 #include <concepts>
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <new>
 #include <span>
@@ -353,7 +353,6 @@ namespace
 
     void test_thread_affinity()
     {
-        std::barrier rendezvous{2};
         fiber_context worker{[](fiber_context &&caller)
             {
                 check(thread_value == 9, "entry runs on activating thread");
@@ -362,22 +361,25 @@ namespace
                 return std::move(caller);
             }};
 
+        std::promise<void> suspended;
+        std::promise<void> observed;
         std::thread owner{[&]
             {
                 thread_value = 9;
                 check(worker.can_resume(), "prepared fiber can first run on another thread");
                 worker = std::move(worker).resume();
                 check(thread_value == 13, "thread-local shared across owner's fibers");
-                rendezvous.arrive_and_wait();
-                rendezvous.arrive_and_wait();
+                suspended.set_value();
+                observed.get_future().wait();
+
                 check(worker.can_resume(), "owner can resume suspended fiber");
                 worker = std::move(worker).resume();
             }};
 
-        rendezvous.arrive_and_wait();
+        suspended.get_future().wait();
         check(worker && !worker.can_resume(), "other thread can observe suspended handle");
+        observed.set_value();
 
-        rendezvous.arrive_and_wait();
         owner.join();
         check(thread_value == 0 && worker.empty(), "independent default fibers");
     }

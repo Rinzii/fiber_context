@@ -45,7 +45,12 @@
 .p2align 2
 
 .globl FIBER_CONTEXT_SYM_SWITCH_CONTEXT
+#ifdef __APPLE__
 .private_extern FIBER_CONTEXT_SYM_SWITCH_CONTEXT
+#else
+.hidden FIBER_CONTEXT_SYM_SWITCH_CONTEXT
+.type FIBER_CONTEXT_SYM_SWITCH_CONTEXT, %function
+#endif
 FIBER_CONTEXT_SYM_SWITCH_CONTEXT:
     .cfi_startproc
     mov x12, sp
@@ -93,3 +98,7 @@ FIBER_CONTEXT_SYM_SWITCH_CONTEXT:
     // x16 holds the entry function on first use and the saved return address thereafter.
     ret x16
     .cfi_endproc
+#ifndef __APPLE__
+    .size FIBER_CONTEXT_SYM_SWITCH_CONTEXT, .-FIBER_CONTEXT_SYM_SWITCH_CONTEXT
+    .section .note.GNU-stack,"",%progbits
+#endif

@@ -33,13 +33,24 @@
  *         176   Caller's SP
  */
 
+#ifdef __APPLE__
+#define TEST_PRESERVED_REGISTERS _fiber_context_test_preserved_registers
+#else
+#define TEST_PRESERVED_REGISTERS fiber_context_test_preserved_registers
+#endif
+
 .text
 .p2align 2
-.globl _fiber_context_test_preserved_registers
-.private_extern _fiber_context_test_preserved_registers
+.globl TEST_PRESERVED_REGISTERS
+#ifdef __APPLE__
+.private_extern TEST_PRESERVED_REGISTERS
+#else
+.hidden TEST_PRESERVED_REGISTERS
+.type TEST_PRESERVED_REGISTERS, %function
+#endif
 
 // Seed each preserved register from this frame's address so two live probes have distinct values.
-_fiber_context_test_preserved_registers:
+TEST_PRESERVED_REGISTERS:
     .cfi_startproc
     stp x29, x30, [sp, #-176]!
     .cfi_def_cfa_offset 176
@@ -148,3 +159,7 @@ Lprobe_restore:
     .cfi_restore w30
     ret
     .cfi_endproc
+#ifndef __APPLE__
+    .size TEST_PRESERVED_REGISTERS, .-TEST_PRESERVED_REGISTERS
+    .section .note.GNU-stack,"",%progbits
+#endif

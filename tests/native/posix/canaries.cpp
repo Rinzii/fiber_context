@@ -52,6 +52,10 @@ namespace
         const auto pc = __darwin_arm_thread_state64_get_pc(state.uc_mcontext->__ss);
 #elif defined(__APPLE__)
         const auto pc = state.uc_mcontext->__ss.__rip;
+#elif defined(__aarch64__)
+        const auto pc = state.uc_mcontext.pc;
+#elif defined(__i386__)
+        const auto pc = state.uc_mcontext.gregs[REG_EIP];
 #else
         const auto pc = state.uc_mcontext.gregs[REG_RIP];
 #endif
@@ -88,7 +92,7 @@ namespace
                 record.sp_witness = record.sp ^ reinterpret_cast<std::uintptr_t>(&record);
                 break;
             case 5:
-                record.sp         = record.low - 16 + (record.sp % 16);
+                record.sp         = record.low - (record.low % 16) - 16 + (record.sp % 16);
                 record.sp_witness = record.sp ^ reinterpret_cast<std::uintptr_t>(&record);
                 break;
             case 6: stack.data().front() ^= std::byte{1}; break;

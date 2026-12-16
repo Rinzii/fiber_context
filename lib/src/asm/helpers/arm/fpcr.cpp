@@ -23,7 +23,7 @@
 // https://developer.arm.com/documentation/ddi0601/2023-12/AArch64-Registers/FPCR--Floating-point-Control-Register
 extern "C" uint64_t fiber_context_arm_read_fpcr() noexcept
 {
-#if defined(_M_ARM64) || defined(_M_ARM64EC)
+#if defined(_MSC_VER) && (defined(_M_ARM64) || defined(_M_ARM64EC))
 
     // Packed Windows register selector for FPCR.
     // https://github.com/microsoft/win32metadata/blob/main/generation/WinSDK/RecompiledIdlHeaders/um/winnt.h#L6291-L6297
@@ -34,13 +34,17 @@ extern "C" uint64_t fiber_context_arm_read_fpcr() noexcept
 
     #if defined(__GNUC__) && !defined(__clang__)
 
+        #if __has_builtin(__builtin_aarch64_get_fpcr64)
     return __builtin_aarch64_get_fpcr64();
+        #else
+    return __builtin_aarch64_get_fpcr();
+        #endif
 
     #else
 
     // ACLE encoding of FPCR in an MRS instruction.
     // https://github.com/llvm/llvm-project/blob/main/llvm/lib/Target/AArch64/AArch64SystemOperands.td#L1301
-    return __arm_rsr64("3:3:4:4:0");
+    return __arm_rsr64("fpcr");
 
     #endif
 
@@ -50,7 +54,7 @@ extern "C" uint64_t fiber_context_arm_read_fpcr() noexcept
     // https://developer.arm.com/documentation/ddi0601/2023-12/AArch32-Registers/FPSCR--Floating-Point-Status-and-Control-Register
     constexpr uint32_t fpscr_control_bits = (0xfffu << 15) | (0x1fu << 8);
 
-    #if defined(_M_ARM)
+    #if defined(_MSC_VER) && defined(_M_ARM)
 
     // Coprocessor 10 encoding for VMRS from FPSCR.
     // https://github.com/google/pthreadpool/blob/main/src/threadpool-utils.h#L47-L56

@@ -1,0 +1,6 @@
+foreach(scenario IN ITEMS head tail sp pc alignment bounds bounds_witness band band_low band_high source)
+    execute_process(COMMAND ${EMULATOR} "${PROGRAM}" "${scenario}" RESULT_VARIABLE status)
+    if(NOT status STREQUAL "113")
+        message(FATAL_ERROR "${scenario}: expected std::terminate to exit with 113, got ${status}")
+    endif()
+endforeach()

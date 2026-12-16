@@ -16,10 +16,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-lldb, example, config = sys.argv[1:]
-if config not in ("Debug", "RelWithDebInfo"):
-    sys.exit(77)
-
+lldb, example = sys.argv[1:]
 root = Path(__file__).resolve().parents[2]
 source = (root / "examples/ping_pong.cpp").read_text().splitlines()
 stop = next(n for n, line in enumerate(source, 1) if "back in main" in line)
@@ -35,9 +32,6 @@ run = subprocess.run(
 
 print(run.stdout)
 if run.returncode:
-    if any(reason in run.stdout.lower() for reason in ("operation not permitted", "not allowed to attach")):
-        sys.exit(77)
-
     sys.exit(run.returncode)
 
 frames = [line for line in run.stdout.splitlines() if line.startswith("#")]

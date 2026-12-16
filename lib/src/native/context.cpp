@@ -63,8 +63,8 @@ STDX_FIBER_CONTEXT_NAMESPACE::_native
         // x86_64 reserves eight bytes below the aligned top for the address popped by ret.
         // ARM64 returns through x16, so its initial SP is the aligned top itself.
         const auto end          = reinterpret_cast<std::uintptr_t>(storage.data() + storage.size());
-        const unsigned long top = end & ~(alignment - 1);
-        const unsigned long sp  = top - initial_stack_reserve;
+        const auto top          = end & ~(alignment - 1);
+        const auto sp           = top - initial_stack_reserve;
 
         initialize_registers(target.registers, entry, reinterpret_cast<void *>(sp), bottom, reinterpret_cast<void *>(top), band);
 

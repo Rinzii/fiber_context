@@ -47,6 +47,10 @@ class FiberAccess:
         return number
 
     @staticmethod
+    def size(value):
+        return value.GetByteSize()
+
+    @staticmethod
     def address(value):
         location = value.GetLoadAddress()
         if location == lldb.LLDB_INVALID_ADDRESS:
@@ -128,7 +132,7 @@ def fiber_backtrace(debugger, command, context, result, internal_dict):
 
     def read_pointer(address):
         error = lldb.SBError()
-        pointer = process.ReadPointerFromMemory(address, error)
+        pointer = process.ReadUnsignedFromMemory(address, snapshot.word_size, error)
         if error.Fail():
             raise ValueError(f"cannot read stack at {address:#x}: {error.GetCString()}")
 

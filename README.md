@@ -7,10 +7,11 @@
 | Operating system | Architecture | Compiler and standard library | Runtime support |
 | --- | --- | --- | --- |
 | macOS | arm64, x86-64 | Apple Clang or LLVM Clang with libc++ | Backend implemented |
-| macOS | arm64, x86-64 | GCC with libstdc++ | Unsupported at this time|
-| Linux | x86-64 | GCC or Clang with libstdc++ | Backend implemented|
-| Linux | x86-64 | Clang with libc++ | Unsupported at this time|
-| Windows | x86-64 | MSVC, clang-cl, or MinGW-w64 (GCC or Clang) | Build rules for header checks and assembly label generation only |
+| macOS | arm64, x86-64 | GCC with libstdc++ | Backend implemented |
+| Linux | arm64, x86-64, i686 | GCC or Clang with libstdc++ | Backend implemented |
+| Linux | x86-64 | Clang with libc++ | Backend implemented |
+| Windows | arm64, x86-64, x86 | MSVC or clang-cl with the MSVC standard library | Backend implemented |
+| Windows | x86-64 | MinGW-w64 (GCC or Clang) | Build rules for header checks and assembly label generation only |
 
 ## Callbacks
 
@@ -26,8 +27,8 @@ The library forwards the callback passed to resume_with. It calls the stored ent
 | --- | --- |
 | CMake | 4.0 or newer |
 | Build tool | Ninja for the supplied presets. Use 1.11 or newer with [C++ module scanning][module-scanning]. |
-| macOS toolchain | Apple Clang or LLVM Clang in C++20 mode with libc++ and the macOS SDK. The runtime supports arm64 and x86-64. |
-| Linux toolchain | GCC or Clang in C++20 mode with libstdc++ and the system development headers. The runtime supports x86-64. |
+| macOS toolchain | The macOS SDK with Apple Clang, LLVM Clang or GCC. For GCC, pass -DCMAKE_CXX_EXTENSIONS=OFF to use C++20 mode. |
+| Linux toolchain | GCC or Clang in C++20 mode with the system development headers. On x86, use -fcf-protection=none if the compiler enables CET by default. |
 | Assembler | An assembler that accepts the target's preprocessed .S files. Clang's integrated assembler works. |
 | Symbol reader | A target-compatible nm or objdump. On Linux, readelf also works for ELF objects. |
 
@@ -43,6 +44,10 @@ CMake selects a symbol reader automatically. To choose one, pass its name or ful
 ```sh
 cmake --preset checked -DFIBER_CONTEXT_SYMBOL_READER=llvm-objdump
 ```
+
+### Windows
+
+Use a Visual Studio developer command prompt for the target architecture. The runtime requires CMake 4.0 or newer, Ninja for the supplied presets and clang-cl to assemble the .S files even if you use MSVC for C++.
 
 ## License
 

@@ -40,7 +40,7 @@
       "condition": { "type": "notEquals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer"
+        "CMAKE_CXX_FLAGS": "$penv{CXXFLAGS} -fsanitize=address,undefined -fno-omit-frame-pointer"
       }
     }
   ],

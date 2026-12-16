@@ -18,8 +18,9 @@
 
 #include <cstddef>
 
-#if (defined(__APPLE__) && (defined(__aarch64__) || defined(__x86_64__)) && defined(_LIBCPP_VERSION)) ||                                                       \
-    (defined(__linux__) && defined(__x86_64__) && defined(__GLIBCXX__))
+#if defined(_MSC_VER)
+    #include "msvc_eh.h"
+#elif defined(_LIBCPP_VERSION) || defined(__GLIBCXX__)
     #include "itanium_eh.h"
 #else
     #error "No fiber_context exception-state backend for this target and C++ runtime"
