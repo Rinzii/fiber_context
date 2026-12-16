@@ -63,27 +63,38 @@ class FiberAccess:
         for module in target.modules:
             yield from module.FindTypes(type_name)
 
+        if "windows" not in target.GetTriple():
+            return
+
         suffix = "_detail::fiber_state"
-        if "windows" in target.GetTriple() and type_name.endswith(suffix):
-            prepare = type_name[:-len(suffix)] + "fiber_context::prepare"
-            for module in target.modules:
-                for context in module.FindFunctions(prepare, lldb.eFunctionNameTypeFull):
-                    function = context.GetFunction().GetType()
-                    state = function.GetFunctionReturnType().GetPointeeType()
-                    if state.GetName() == type_name:
-                        yield state
+        if type_name.endswith(suffix):
+            method = type_name[:-len(suffix)] + "fiber_context::prepare"
+        elif _core.fiber_type.fullmatch(type_name):
+            method = type_name + "::resume"
+        else:
+            return
+
+        for module in target.modules:
+            for context in module.FindFunctions(method, lldb.eFunctionNameTypeFull):
+                record = context.GetFunction().GetType().GetFunctionReturnType()
+                if record.IsPointerType():
+                    record = record.GetPointeeType()
+
+                if record.GetName() == type_name:
+                    yield record
+
+    def resolve_record(self, target, record, address):
+        type_name = record.GetUnqualifiedType().GetName()
+        for candidate in self.type_candidates(target, type_name):
+            if candidate.IsTypeComplete() and candidate.GetNumberOfFields():
+                return target.CreateValueFromAddress(type_name, lldb.SBAddress(address, target), candidate)
+
+        raise ValueError(f"missing debug type for {type_name}")
 
     def deref(self, value):
         pointee = value.GetType().GetCanonicalType().GetPointeeType()
         if not pointee.IsTypeComplete() or not pointee.GetNumberOfFields():
-            target = value.GetTarget()
-            type_name = pointee.GetUnqualifiedType().GetName()
-            for candidate in self.type_candidates(target, type_name):
-                if candidate.IsTypeComplete() and candidate.GetNumberOfFields():
-                    addr = lldb.SBAddress(self.unsigned(value), target)
-                    return target.CreateValueFromAddress("pointee", addr, candidate)
-
-            raise ValueError(f"missing debug type for {pointee.GetName()}")
+            return self.resolve_record(value.GetTarget(), pointee, self.unsigned(value))
 
         obj = value.Dereference()
         if not obj.IsValid() or obj.GetError().Fail():
@@ -117,8 +128,12 @@ def _inspect(handle):
 
         handle = access.deref(handle)
 
-    if not _core.fiber_type.fullmatch(handle.GetType().GetCanonicalType().GetUnqualifiedType().GetName() or ""):
+    record = handle.GetType().GetCanonicalType().GetUnqualifiedType()
+    if not _core.fiber_type.fullmatch(record.GetName() or ""):
         raise ValueError(f"expected stdx::fiber_context, got {handle.GetTypeName()}")
+
+    if not record.GetNumberOfFields():
+        handle = access.resolve_record(handle.GetTarget(), record, access.address(handle))
 
     return _core.inspect_fiber(handle, access)
 

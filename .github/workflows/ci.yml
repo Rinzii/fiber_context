@@ -270,7 +270,7 @@ jobs:
     env:
       CXX: ${{ matrix.cxx }}
       PRESETS: debug checked release
-      LLDB_USE_NATIVE_PDB_READER: "1"
+      LLDB_USE_NATIVE_PDB_READER: ${{ matrix.msvc != 'amd64_x86' }}
     steps:
       - uses: actions/checkout@v7
       - *cmake
@@ -287,6 +287,8 @@ jobs:
           if [ "${{ matrix.msvc }}" = amd64_x86 ]; then
             arch=win32
             sha=430b5c04252c9ff195a8993ae1c2ff2b73a14f42067f44cfe8f6db73232313cd
+
+            echo "${VSINSTALLDIR}DIA SDK/bin" >> "$GITHUB_PATH"
           else
             arch=woa64
             sha=7c4ac97eb2ae6b960ca5f9caf3ff6124c8d2a18cc07a7840a4d2ea15537bad8e
