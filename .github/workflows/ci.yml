@@ -270,6 +270,7 @@ jobs:
     env:
       CXX: ${{ matrix.cxx }}
       PRESETS: debug checked release
+      LLDB_USE_NATIVE_PDB_READER: "1"
     steps:
       - uses: actions/checkout@v7
       - *cmake
@@ -278,6 +279,25 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: ${{ runner.arch == 'ARM64' && '3.11' || '3.10' }}
+          architecture: ${{ matrix.msvc == 'amd64_x86' && 'x86' || '' }}
+      - &lldb-windows
+        name: Install LLDB for the target architecture
+        if: matrix.msvc == 'amd64_x86' || matrix.msvc == 'arm64'
+        run: |
+          if [ "${{ matrix.msvc }}" = amd64_x86 ]; then
+            arch=win32
+            sha=430b5c04252c9ff195a8993ae1c2ff2b73a14f42067f44cfe8f6db73232313cd
+          else
+            arch=woa64
+            sha=7c4ac97eb2ae6b960ca5f9caf3ff6124c8d2a18cc07a7840a4d2ea15537bad8e
+          fi
+
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 "https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.8/LLVM-20.1.8-$arch.exe" -o llvm.exe
+          echo "$sha  llvm.exe" | sha256sum -c -
+          7z x -ollvm llvm.exe bin/lldb.exe bin/liblldb.dll bin/lldb-server.exe bin/lldb-argdumper.exe 'lib/site-packages/lldb/*' 'lib/clang/20/include/*'
+          llvm/bin/lldb.exe -b -x -o 'script import lldb, sys; print(sys.version)'
+          echo "$RUNNER_TEMP/llvm/bin" >> "$GITHUB_PATH"
       - *runtime
       - *shared
       - *installed
@@ -311,6 +331,7 @@ jobs:
     env:
       CXX: cl
       PRESETS: debug checked release
+      LLDB_USE_NATIVE_PDB_READER: "1"
     steps:
       - uses: actions/checkout@v7
       - *cmake
@@ -318,6 +339,7 @@ jobs:
         with:
           arch: ${{ matrix.msvc }}
       - *lldb-python
+      - *lldb-windows
       - uses: actions/download-artifact@v8
         with:
           name: cross-${{ matrix.os }}
