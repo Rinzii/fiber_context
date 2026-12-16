@@ -1,6 +1,6 @@
 # fiber_context
 
-C++20 reference implementation of [P0876 stackful fibers](https://wg21.link/p0876). See the [ping-pong example](examples/ping_pong.cpp).
+C++20 reference implementation of [P0876 stackful fibers](https://wg21.link/p0876).
 
 ## Support
 
