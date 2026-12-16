@@ -42,7 +42,7 @@ int main(int argc, char **argv)
     }
     else if (scenario == "alignment" || scenario == "bounds")
     {
-        constexpr auto stride = native::initial_stack_reserve == 0 ? 16 : sizeof(std::uintptr_t);
+        constexpr auto stride = native::initial_stack_reserve == 16 ? 16 : sizeof(std::uintptr_t);
         record.sp             = scenario == "alignment" ? record.sp - 1 : record.low - stride;
         record.sp_witness = record.sp ^ reinterpret_cast<std::uintptr_t>(&record);
     }

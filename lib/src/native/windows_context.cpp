@@ -32,7 +32,8 @@ STDX_FIBER_CONTEXT_NAMESPACE::_native
 
             if (frame != end)
             {
-                auto *terminal = static_cast<EXCEPTION_REGISTRATION_RECORD *>(high) - 1;
+                static_assert(initial_stack_reserve >= 2 * sizeof(std::uintptr_t) + 2 * sizeof(EXCEPTION_REGISTRATION_RECORD));
+                auto *terminal = static_cast<EXCEPTION_REGISTRATION_RECORD *>(high) - 2;
                 *terminal      = *frame;
                 frame          = terminal;
             }
@@ -40,10 +41,7 @@ STDX_FIBER_CONTEXT_NAMESPACE::_native
             record.exception_list = reinterpret_cast<std::uintptr_t>(frame);
 #endif
 
-            if constexpr (initial_stack_reserve != 0)
-            {
-                static_cast<std::uintptr_t *>(sp)[1] = 0;
-            }
+            static_cast<std::uintptr_t *>(sp)[1] = 0;
         }
 
 #if FIBER_CONTEXT_ASM_CANARIES
@@ -100,7 +98,7 @@ STDX_FIBER_CONTEXT_NAMESPACE::_native
     #else
             const bool aligned = record.sp % 4 == 0;
     #endif
-            if (!aligned || record.sp < record.low || record.sp > record.high || (initial_stack_reserve && record.high - record.sp < sizeof(std::uintptr_t)))
+            if (!aligned || record.sp < record.low || record.sp > record.high || record.high - record.sp < sizeof(std::uintptr_t))
             {
                 std::terminate();
             }

@@ -84,8 +84,14 @@ jobs:
       - name: Install packages
         if: matrix.apt
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ${{ matrix.apt }}
+          sources=/etc/apt/sources.list.d/ubuntu.sources
+          if [ ! -f "$sources" ]; then
+            sources=/etc/apt/sources.list
+          fi
+
+          options=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${options[@]}" update
+          sudo apt-get "${options[@]}" install -y --no-install-recommends ${{ matrix.apt }}
       - &toolchain
         name: Toolchain checks
         run: |
@@ -240,7 +246,7 @@ jobs:
           - { os: windows-2025, cxx: cl, msvc: amd64_arm64, supported: toolchain, test_host: windows-11-arm }
           - { os: windows-2025, cxx: clang-cl, msvc: x64, toolset: "14.44", supported: toolchain }
           - { os: windows-11-arm, cxx: cl, msvc: arm64, supported: toolchain }
-          - { os: windows-11-arm, cxx: cl, msvc: arm64_amd64, supported: toolchain }
+          - { os: windows-11-arm, cxx: cl, msvc: arm64_amd64, supported: toolchain, test_host: windows-2025 }
           - { os: windows-11-arm, cxx: clang-cl, msvc: arm64, supported: toolchain }
     env:
       CXX: ${{ matrix.cxx }}
@@ -268,6 +274,10 @@ jobs:
       - uses: actions/checkout@v7
       - *cmake
       - *msvc
+      - &lldb-python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ runner.arch == 'ARM64' && '3.11' || '3.10' }}
       - *runtime
       - *shared
       - *installed
@@ -277,7 +287,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && matrix.test_host }}
         with:
-          name: arm64-${{ matrix.os }}
+          name: cross-${{ matrix.os }}
           path: |
             build/*/*.exe
             build/*/*.dll
@@ -286,15 +296,18 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  windows-arm64-tests:
-    name: Test ${{ matrix.os }} cross-build on Windows Arm64
+  windows-cross-tests:
+    name: Test ${{ matrix.os }} cross-build on ${{ matrix.test_host }}
     needs: windows
     if: ${{ !cancelled() }}
-    runs-on: windows-11-arm
+    runs-on: ${{ matrix.test_host }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-2025]
+        include:
+          - { os: windows-2022, test_host: windows-11-arm, msvc: arm64 }
+          - { os: windows-2025, test_host: windows-11-arm, msvc: arm64 }
+          - { os: windows-11-arm, test_host: windows-2025, msvc: x64 }
     env:
       CXX: cl
       PRESETS: debug checked release
@@ -303,10 +316,11 @@ jobs:
       - *cmake
       - uses: ilammy/msvc-dev-cmd@v1
         with:
-          arch: arm64
+          arch: ${{ matrix.msvc }}
+      - *lldb-python
       - uses: actions/download-artifact@v8
         with:
-          name: arm64-${{ matrix.os }}
+          name: cross-${{ matrix.os }}
           path: build
       - name: Configure tests for cross-built executables
         run: |

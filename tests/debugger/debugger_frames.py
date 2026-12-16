@@ -62,6 +62,20 @@ class ParkedFrames(unittest.TestCase):
                 fiber = inspect_fiber({"m_state": state}, Access)
                 self.assertEqual(fiber, self.parked._replace(context=id(context), word_size=size))
 
+                state["suspension_pc"] = 0x4100
+                fiber = inspect_fiber({"m_state": state}, Access)
+                self.assertEqual(fiber.suspension_pc, 0x4100)
+
+    def test_suspension_without_a_frame_pointer(self):
+        fiber = self.parked._replace(suspension_pc=0x4100)
+        self.assertEqual(list(frame_addresses(fiber._replace(fp=0), self.fail)), [0x4000, 0x4100])
+
+        saved = {0x2900: 0, 0x2908: 0x4100}
+        self.assertEqual(list(frame_addresses(fiber, saved.__getitem__)), [0x4000, 0x4100])
+
+        saved[0x2908] = 0x4050
+        self.assertEqual(list(frame_addresses(fiber, saved.__getitem__)), [0x4000, 0x4050, 0x4100])
+
     def test_invalid_frames_are_never_read(self):
         for fp in (0, 0x2700, 0x2901, 0x2ff8, 0x3000):
             with self.subTest(fp=fp):

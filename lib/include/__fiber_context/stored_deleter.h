@@ -18,6 +18,7 @@
 
 #include <concepts>
 #include <cstddef>
+#include <exception>
 #include <functional>
 #include <span>
 #include <type_traits>
@@ -38,6 +39,7 @@ STDX_FIBER_CONTEXT_NAMESPACE::_detail
         }
 
         void invoke(std::span<std::byte> stack) noexcept override
+        try
         {
             if constexpr (lvalue_invocable::value)
             {
@@ -47,6 +49,10 @@ STDX_FIBER_CONTEXT_NAMESPACE::_detail
             {
                 std::invoke(std::move(m_deleter), std::move(stack));
             }
+        }
+        catch (...)
+        {
+            std::terminate();
         }
 
         D m_deleter;

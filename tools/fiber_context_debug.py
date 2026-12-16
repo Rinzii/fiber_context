@@ -29,6 +29,7 @@ class Fiber(NamedTuple):
     fp: int
     pc: int
     word_size: int
+    suspension_pc: int = 0
 
 
 def inspect_fiber(handle, access):
@@ -63,9 +64,10 @@ def inspect_fiber(handle, access):
     else:
         stack = "cleanup"
 
+    suspension_pc = access.unsigned(access.field(state, "suspension_pc")) if access.has_field(state, "suspension_pc") else 0
     return Fiber(address, access.unsigned(access.field(state, "owner")), stack, low, high,
                  access.unsigned(access.field(registers, "sp")), access.unsigned(fp),
-                 access.unsigned(access.field(registers, "pc")), access.size(fp))
+                 access.unsigned(access.field(registers, "pc")), access.size(fp), suspension_pc)
 
 
 def summary(fiber):
@@ -105,20 +107,28 @@ def frame_addresses(fiber, read_pointer):
 
     fp = fiber.fp
     word = fiber.word_size
+    suspension_pc = fiber.suspension_pc
     for _ in range(127):
         if not fp or fp % word or not fiber.sp <= fp <= fiber.high - 2 * word:
-            return
+            break
 
         # https://github.com/ARM-software/abi-aa/blob/2025Q1/aapcs64/aapcs64.rst#L1215-L1217
         # https://gitlab.com/x86-psABIs/x86-64-ABI/-/blob/e1ce098331da5dbd66e1ffc74162380bcc213236/x86-64-ABI/low-level-sys-info.tex#L500-505
         caller = read_pointer(fp)
         pc = read_pointer(fp + word)
         if not pc:
-            return
+            break
 
         yield pc
+        if pc == suspension_pc:
+            suspension_pc = 0
 
         if caller < fp + 2 * word:
-            return
+            break
 
         fp = caller
+    else:
+        return
+
+    if suspension_pc:
+        yield suspension_pc

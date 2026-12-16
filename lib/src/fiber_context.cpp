@@ -48,6 +48,10 @@ STDX_FIBER_CONTEXT_NAMESPACE::_detail
         // Zero lets any thread claim the fiber on its first resume.
         std::uint64_t owner{};
         explicit_fiber *fiber{};
+
+#if defined(_MSC_VER)
+        void *suspension_pc{};
+#endif
     };
 
     struct explicit_fiber
@@ -156,6 +160,7 @@ STDX_FIBER_CONTEXT_NAMESPACE::_detail
         static void run_entry() noexcept
         {
             auto &self = *current->fiber;
+            try
             {
                 fiber_context caller    = receive(self.state);
                 fiber_context successor = self.entry->invoke(std::move(caller));
@@ -165,6 +170,10 @@ STDX_FIBER_CONTEXT_NAMESPACE::_detail
                 }
 
                 self.successor = std::exchange(successor.m_state, nullptr);
+            }
+            catch (...)
+            {
+                std::terminate();
             }
 
             self.entry.reset();
@@ -236,7 +245,11 @@ STDX_FIBER_CONTEXT_NAMESPACE
 
     bool fiber_context::can_resume() const noexcept { return m_state && (m_state->owner == 0 || m_state->owner == _detail::thread_token()); }
 
+#if defined(_MSC_VER)
+    fiber_context fiber_context::transfer(void *callable, injection call, void *suspension_pc)
+#else
     fiber_context fiber_context::transfer(void *callable, injection call)
+#endif
     {
         if (!can_resume())
         {
@@ -245,6 +258,10 @@ STDX_FIBER_CONTEXT_NAMESPACE
 
         _detail::fiber_state &from = _detail::running_fiber();
         _detail::fiber_state &to   = *std::exchange(m_state, nullptr);
+
+#if defined(_MSC_VER)
+        from.suspension_pc = suspension_pc;
+#endif
 
         to.incoming = {.caller = &from, .callable = callable, .inject = call};
 

@@ -12,7 +12,7 @@
 #
 #===------------------------------------------------------------------------===#
 
-foreach(scenario IN ITEMS destroy_live assign_live self_move_live empty_successor throw_from_entry)
+foreach(scenario IN ITEMS destroy_live assign_live self_move_live empty_successor throw_from_entry throw_from_deleter)
     execute_process(COMMAND ${EMULATOR} "${PROGRAM}" "${scenario}" RESULT_VARIABLE status)
     if(NOT status STREQUAL "113")
         message(FATAL_ERROR "${scenario}: expected std::terminate to exit with 113, got ${status}")

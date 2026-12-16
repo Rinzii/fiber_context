@@ -14,8 +14,10 @@
 
 #include <fiber_context.h>
 
+#include <cstddef>
 #include <cstdlib>
 #include <exception>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -50,6 +52,13 @@ int main(int argc, char **argv)
         auto &same = live;
         live       = std::move(same);
 
+        std::_Exit(0);
+    }
+    else if (scenario == "throw_from_deleter")
+    {
+        alignas(16) static std::byte stack[512 * 1024];
+        fiber_context worker{identity, stack, [](std::span<std::byte>) { throw std::runtime_error("deleter failure"); }};
+        worker = std::move(worker).resume();
         std::_Exit(0);
     }
     else if (scenario == "empty_successor" || scenario == "throw_from_entry")

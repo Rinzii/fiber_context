@@ -8,7 +8,7 @@
 STDX_FIBER_CONTEXT_NAMESPACE::_native
 {
 #if defined(_M_ARM64) || defined(__aarch64__)
-    inline constexpr std::size_t initial_stack_reserve = 0;
+    inline constexpr std::size_t initial_stack_reserve = 16;
 #elif defined(_WIN64)
     inline constexpr std::size_t initial_stack_reserve = 48;
 #else

@@ -30,6 +30,10 @@
 #include <type_traits>
 #include <utility>
 
+#if defined(_MSC_VER)
+    #include <intrin.h>
+#endif
+
 STDX_FIBER_CONTEXT_NAMESPACE
 {
     class INTERNAL_STDX_FIBER_CONTEXT_API fiber_context
@@ -99,7 +103,11 @@ STDX_FIBER_CONTEXT_NAMESPACE
         static _detail::fiber_state *prepare(
             std::unique_ptr<_detail::fiber_entry> entry, std::span<std::byte> stack, std::unique_ptr<_detail::stack_deleter> deleter);
 
+#if defined(_MSC_VER)
+        fiber_context transfer(void *callable, injection call, void *suspension_pc = _ReturnAddress());
+#else
         fiber_context transfer(void *callable, injection call);
+#endif
 
         _detail::fiber_state *m_state = nullptr;
     };

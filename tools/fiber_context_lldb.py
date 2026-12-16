@@ -58,16 +58,30 @@ class FiberAccess:
 
         return location
 
+    @staticmethod
+    def type_candidates(target, type_name):
+        for module in target.modules:
+            yield from module.FindTypes(type_name)
+
+        suffix = "_detail::fiber_state"
+        if "windows" in target.GetTriple() and type_name.endswith(suffix):
+            prepare = type_name[:-len(suffix)] + "fiber_context::prepare"
+            for module in target.modules:
+                for context in module.FindFunctions(prepare, lldb.eFunctionNameTypeFull):
+                    function = context.GetFunction().GetType()
+                    state = function.GetFunctionReturnType().GetPointeeType()
+                    if state.GetName() == type_name:
+                        yield state
+
     def deref(self, value):
         pointee = value.GetType().GetCanonicalType().GetPointeeType()
         if not pointee.IsTypeComplete() or not pointee.GetNumberOfFields():
             target = value.GetTarget()
             type_name = pointee.GetUnqualifiedType().GetName()
-            for module in target.modules:
-                for candidate in module.FindTypes(type_name):
-                    if candidate.IsTypeComplete() and candidate.GetNumberOfFields():
-                        addr = lldb.SBAddress(self.unsigned(value), target)
-                        return target.CreateValueFromAddress("pointee", addr, candidate)
+            for candidate in self.type_candidates(target, type_name):
+                if candidate.IsTypeComplete() and candidate.GetNumberOfFields():
+                    addr = lldb.SBAddress(self.unsigned(value), target)
+                    return target.CreateValueFromAddress("pointee", addr, candidate)
 
             raise ValueError(f"missing debug type for {pointee.GetName()}")
 
